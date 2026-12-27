@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "anatomy-of-images"
-version = "0.4.0"
+version = "0.5.0"
 description = "Research and learning tools for measuring formal properties of digital images"
 requires-python = ">=3.10"
 dependencies = ["numpy>=1.24,<2.4", "Pillow>=10,<14", "pandas>=2,<3", "scipy>=1.10,<2", "scikit-image>=0.21,<1", "matplotlib>=3.7,<4", "statsmodels>=0.14,<0.15"]
