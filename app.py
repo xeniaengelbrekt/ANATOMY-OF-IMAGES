@@ -389,8 +389,10 @@ elif page == "Рабочее пространство":
                     st.caption(metric_description(metric))
                     chart_col, stats_col = st.columns([2, 1])
                     with chart_col:
-                        chart_data = pd.DataFrame({metric_label(metric): values.to_numpy()})
-                        st.bar_chart(chart_data)
+                        counts, edges = np.histogram(values.to_numpy(dtype=float), bins=min(12, max(3, int(np.sqrt(len(values))))))
+                        centers = (edges[:-1] + edges[1:]) / 2
+                        histogram = pd.DataFrame({"Интервал": [f"{edges[i]:.3g}–{edges[i + 1]:.3g}" for i in range(len(counts))], "Число изображений": counts}).set_index("Интервал")
+                        st.bar_chart(histogram)
                     with stats_col:
                         st.metric("Среднее", f"{values.mean():.4f}")
                         st.metric("Медиана", f"{values.median():.4f}")
@@ -688,7 +690,7 @@ elif page == "Эксперимент":
         st.caption("Все преобразования применяются к копии. Исходный загруженный файл в проекте не перезаписывается. Этот режим демонстрирует чувствительность показателей к изменениям изображения, но не оценивает психологический эффект преобразования.")
 
 
-elif page == "Учебная лаборатория":
+elif page == "Обучение":
     render_header("Учебная лаборатория", "Короткие объяснения того, какие свойства изображения можно измерять и где заканчивается интерпретация.")
     topics = [
         ("Цвет и цветовые модели", "RGB описывает цифровое представление цветовых каналов. HSV разделяет оттенок, насыщенность и значение яркости, но не является перцептивно равномерной моделью. CIELAB может быть полезен для перцептивно мотивированных цветовых расстояний; в текущей демо-версии основные цветовые статистики рассчитываются в RGB/HSV.", "Средние значения каналов описывают распределение чисел, а не гармоничность палитры или привлекательность."),
