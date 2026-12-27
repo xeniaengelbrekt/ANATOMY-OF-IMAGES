@@ -29,7 +29,7 @@
 - Synthetic reference validation page **«Контрольные образцы»** generates five deterministic examples and checks ten numeric expectations; results can be exported to CSV/JSON.
 - Sensitivity analysis page **«Анализ чувствительности»** measures 11 descriptors across 11 controlled transformations (resolution, JPEG compression, additive Gaussian noise and central crop) on four deterministic synthetic reference patterns, producing 121 observations per selected pattern and CSV/JSON exports.
 - Per-image exploration and diagnostic maps for grayscale intensity, edges and local contrast.
-- User-defined group labels, descriptive group comparison and CSV export.
+- User-defined group labels, descriptive group comparison and CSV export.\n- Optional two-independent-image-groups analysis: Welch test with mean-difference confidence interval and Hedges' g; Mann–Whitney rank/distribution test; separate Holm correction across selected metrics; explicit user confirmation of image-level independence; minimum two finite observations per group and small-n warnings.
 - Technical corpus audit: configurable screening for short-side resolution, aspect-ratio bounds, exact duplicates, dHash near-duplicate candidates and mixed resize settings; per-image review table and CSV export.
 - Controlled brightness, contrast, saturation and blur transformations on copies.
 - Introductory educational explanations and transparent starter presets.
@@ -40,7 +40,7 @@
 - The application core uses classical, interpretable image-processing methods; neural networks, CLIP and semantic image classification are not used by the new application.
 - Presets are transparent starting configurations, not profession-specific scientific standards.
 - Metrics describe digital image files; they do not measure beauty, emotion, attention, preference or psychological response.
-- Group comparisons are descriptive and must not be interpreted as causal effects.
+- Group summaries are descriptive by default. Optional inferential tests are available only after explicit confirmation that each image is an independent unit; they do not resolve clustering, pseudoreplication, selection bias or causal interpretation. Paired designs are not yet supported.
 - Corpus audit thresholds are technical review prompts, not universal suitability standards. dHash results are candidate pairs only and require manual inspection.
 - Untagged RGB-like files are assumed to be sRGB. This assumption cannot be confirmed from the file pixels alone; users should include ICC profiles where known.
 - The grayscale signal uses scikit-image rgb2gray weights on the RGB values after Pillow conversion; it is a processing signal, not a calibrated photometric luminance measurement.
@@ -60,7 +60,7 @@ GitHub Actions Tests workflow:
 - Exact transformation parameters are retained in the result rows as machine-readable JSON.
 - Independent reference-value tests for center/periphery and spatial-grid luminance summaries passed.
 
-## Limitations of preview 0.7
+## Current limitations\n\n- Statistical group comparison currently supports only two explicitly independent image-level groups. Paired observations, repeated measures, nested image sets and multi-level designs are not supported.\n- Welch confidence intervals refer to the difference in arithmetic means (B − A); Mann–Whitney is a rank/distribution test, not a general test of medians. Holm adjustment is applied separately to each test family across the selected metrics.\n\n## Limitations of preview 0.7
 
 - Images and results live only in the current Streamlit session; there are no accounts, database, permanent storage or project synchronization.
 - The user must download CSV and JSON outputs before the session ends.
