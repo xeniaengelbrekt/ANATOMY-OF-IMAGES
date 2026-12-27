@@ -1,3 +1,5 @@
+import json
+
 import numpy as np
 from PIL import Image
 
@@ -108,3 +110,28 @@ def test_each_sensitivity_reference_has_the_expected_structure_metadata():
         assert reference["image"].mode == "RGB"
         assert reference["image"].width >= 64
         assert reference["image"].height >= 64
+
+
+def test_sensitivity_rows_retain_machine_readable_transformation_parameters():
+    result = run_sensitivity_analysis()
+    data = result["results"]
+
+    assert data["parameters_json"].notna().all()
+    parameters = {
+        row["variant_id"]: json.loads(row["parameters_json"])
+        for _, row in data.drop_duplicates("variant_id").iterrows()
+    }
+    assert parameters["resize_0.75"]["scale_fraction"] == 0.75
+    assert parameters["jpeg_q40"]["quality"] == 40
+    assert parameters["noise_0.03"]["sigma_fraction"] == 0.03
+    assert parameters["noise_0.03"]["seed"] == 20261227
+    assert parameters["crop_0.90"]["retained_width_fraction"] == 0.9
+
+
+def test_all_reference_patterns_support_the_complete_sensitivity_profile():
+    references = build_sensitivity_reference_set()
+    for reference_id, reference in references.items():
+        result = run_sensitivity_analysis(reference["image"])
+        assert result["summary"]["n_variants"] == 11, reference_id
+        assert result["summary"]["n_measurements"] == 121, reference_id
+        assert result["results"]["observed"].map(np.isfinite).all(), reference_id
