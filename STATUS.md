@@ -1,7 +1,7 @@
 # ANATOMY OF IMAGES — current status
 
-**Application version:** 0.3.0 preview  
-**Feature pipeline:** 0.3.0  
+**Application version:** 0.4.0 preview  
+**Feature pipeline:** 0.4.0  
 **Metric passport schema:** 1.0.0  
 **Repository:** xeniaengelbrekt/ANATOMY-OF-IMAGES  
 **Public preview:** https://anatomy-of-images.streamlit.app/  
@@ -46,15 +46,9 @@
 
 **Verified code commit:** `ff3f1f6fbb80405d62c6d1d40d942954182a27ea`.
 
-GitHub Actions Tests workflow:
-- Dependency installation: successful.
-- pytest -q: **39 passed, 1 warning**.
-- Python syntax check for app.py and the new package: successful.
-- Streamlit AppTest startup and metric-passport page navigation: successful.
-
-The warning comes from a legacy Matplotlib call in the retained prototype; it does not fail the new app's tests. Documentation-only commits were added after this verified code commit.
+GitHub Actions Tests workflow for 0.3.0: **39 passed, 1 warning**; Python syntax check and metric-passport navigation succeeded. Preview 0.4.0 adds four independent numerical reference tests; CI for the updated GLCM quantization is pending.
   
-## Limitations of preview 0.3
+## Limitations of preview 0.4
 
 - Images and results live only in the current Streamlit session; there are no accounts, database, permanent storage or project synchronization.
 - The user must download CSV and JSON outputs before the session ends.
