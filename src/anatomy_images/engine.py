@@ -201,8 +201,10 @@ def _convert_to_srgb(image: Image.Image) -> tuple[Image.Image, dict[str, str]]:
         source_space = source_profile.profile.xcolor_space.strip().upper()
 
         if source_space == "RGB":
-            if image.mode == "CMYK":
-                raise ValueError("Режим CMYK несовместим с ICC-профилем RGB.")
+            if image.mode not in ("RGB", "RGBA", "P"):
+                raise ValueError(
+                    f"Режим {image.mode} несовместим с ICC-профилем RGB."
+                )
             color_image = image.convert("RGB")
         elif source_space == "CMYK":
             if image.mode != "CMYK":
