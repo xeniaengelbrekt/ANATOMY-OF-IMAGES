@@ -2,39 +2,60 @@
 
 **Application version:** 0.1.0 preview  
 **Repository:** xeniaengelbrekt/ANATOMY-OF-IMAGES  
-**Deployment target:** Streamlit Community Cloud (not deployed yet)
+**Deployment target:** Streamlit Community Cloud  
+**Deployment status:** Ready for first preview deployment; not yet deployed.
 
-## Implemented in this repository
+## Implemented
 
-- Streamlit entry point (app.py) and Community Cloud dependency file (requirements.txt).
-- Domain-neutral image import with no required metadata.
-- Technical IDs based on SHA-256 fingerprints, original dimensions, EXIF orientation handling, transparent-image compositing, proportional resizing and exact-duplicate flags.
+- Streamlit application entry point at repository root (app.py).
+- Dependency specification (requirements.txt, pyproject.toml) and Streamlit visual configuration.
+- Domain-neutral image import without mandatory metadata.
+- Unique image IDs based on SHA-256 fingerprints and exact-duplicate diagnostics.
+- Technical metadata: original and processed dimensions, aspect ratio, file fingerprint.
+- EXIF orientation handling, transparent-image compositing, proportional resizing.
+- Upload limits: 20 MB per file, 30 files and 150 MB per batch, 40 million decoded pixels per image.
 - Classical feature extraction: RGB/HSV summaries, circular hue statistics, Hasler–Süsstrunk colourfulness, histogram entropy, GLCM texture properties, Canny edge density, Laplacian variance, grid luminance distribution, mirror-difference descriptors and spatial summaries.
-- Image exploration with diagnostic luminance, edge and local-contrast maps.
+- Per-image exploration and diagnostic maps for luminance, edges and local contrast.
 - User-defined group labels, descriptive group comparison and CSV export.
-- Controlled brightness, contrast, saturation and blur transformations on copies of the original image.
-- Introductory educational explanations, professional starter presets and JSON run manifest.
-- Test coverage for the new image-processing engine.
+- Controlled brightness, contrast, saturation and blur transformations on copies.
+- Introductory educational explanations, transparent starter presets and JSON reproducibility manifest.
+- Automated tests, including a Streamlit AppTest startup smoke test.
+- GitHub Actions workflow for dependencies, tests and Python syntax validation.
 
-## Important scope decisions
+## Scientific scope
 
-- The new application core does not use neural networks, CLIP or semantic image classification.
+- The application core uses classical, interpretable image-processing methods.
+- Neural networks, CLIP and semantic image classification are not used by the new application.
 - Presets are transparent starting configurations, not profession-specific scientific standards.
 - Metrics describe digital image files; they do not measure beauty, emotion, attention, preference or psychological response.
-- The previous src/aesthetic_lab/ CLI implementation is retained as legacy code. Its optional semantic and cross-modal functionality is not used by the new app.
+- Group comparisons are descriptive and must not be interpreted as causal effects.
+- The previous src/aesthetic_lab/ package is retained as legacy code; its semantic and cross-modal modules are not used by the new app.
 
-## Verification status
+## Verification performed
 
-- New engine unit tests: 5 passed in the local development environment.
-- app.py and new package modules: syntax compilation passed locally.
-- Full legacy test suite: pending GitHub Actions run after commit.
-- Live Streamlit Cloud deployment: not yet performed.
-- Real-world usability and metric validity: not yet established.
+Latest application commit: 29e80ab1a65d271c80084c21a8eef0c054306e46.
 
-## Known limitations before public deployment
+GitHub Actions Tests workflow:
+- Dependency installation: successful.
+- pytest -q: **20 passed, 1 warning**.
+- Python syntax check for app.py and the new package: successful.
+- Streamlit AppTest startup: included in the passing test suite.
 
-- Session-only operation; no accounts, database, permanent storage or project synchronization.
-- Upload size is capped at 20 MB per file; decoded images are capped at 40 million pixels.
+The warning comes from a legacy Matplotlib call in the retained prototype; it does not fail the new app's tests.
+
+## Limitations of preview 0.1
+
+- Images and results live only in the current Streamlit session; there are no accounts, database, permanent storage or project synchronization.
+- The user must download CSV and JSON outputs before the session ends.
 - Only common raster formats are supported.
-- Current feature set is a preview and requires formal metric passports, external reference checks and sensitivity validation.
-- Group comparisons are descriptive; no automatic inferential or causal conclusions are produced.
+- The feature set is preliminary. Formal metric passports, external reference checks, sensitivity validation and broader corpus testing remain necessary before research-grade claims.
+- The live Streamlit Cloud deployment and manual browser testing have not yet been performed.
+- No persistent project save/open, custom preset editor or HTML research report is included yet.
+
+## Next steps
+
+1. Deploy the first preview to Streamlit Community Cloud.
+2. Perform a manual browser smoke test with a few non-sensitive sample images.
+3. Check layout on desktop and mobile, uploading, group comparison, experiment mode and CSV/JSON downloads.
+4. Collect feedback and fix usability issues.
+5. Continue metric-by-metric methodological validation before scientific use.
