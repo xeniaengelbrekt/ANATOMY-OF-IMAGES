@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-import json
 from datetime import datetime, timezone
 import sys
 
