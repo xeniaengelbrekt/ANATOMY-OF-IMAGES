@@ -23,7 +23,7 @@ from anatomy_images.engine import (
     diagnostic_maps,
     transform_image,
 )
-from anatomy_images.presets import CORPUS_AUDIT, METRIC_EXPLANATIONS, PRESETS, metric_family
+from anatomy_images.presets import METRIC_EXPLANATIONS, PRESETS, metric_family
 from anatomy_images.quality import audit_corpus
 from anatomy_images.metric_passports import (
     FEATURE_PIPELINE_VERSION,
@@ -33,6 +33,20 @@ from anatomy_images.metric_passports import (
     get_metric_passport,
 )
 from anatomy_images.validation import run_synthetic_reference_checks
+CORPUS_AUDIT = {
+    "id": "corpus_audit",
+    "title": "Аудит корпуса",
+    "purpose": "Проверить техническую однородность набора до сравнения изображений.",
+    "checks": [
+        "Разрешение и соотношение сторон",
+        "Точные дубликаты SHA-256",
+        "Кандидаты в близкие дубликаты dHash (требуют ручной проверки)",
+        "Неоднородные настройки обработки",
+        "Происхождение и обработка цветовых профилей",
+    ],
+    "note": "Аудит выявляет потенциальные технические различия, но не подтверждает психологическую или экспериментальную эквивалентность стимулов.",
+}
+
 from anatomy_images.sensitivity import (
     SENSITIVITY_FEATURES,
     build_sensitivity_reference_set,
