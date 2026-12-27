@@ -63,6 +63,72 @@ def build_sensitivity_reference(size: int = 192) -> Image.Image:
     return image
 
 
+
+def build_sensitivity_reference_set(size: int = 192) -> dict[str, dict[str, Any]]:
+    """Return several deterministic patterns spanning distinct spatial structures."""
+    if size < 64:
+        raise ValueError("Размер контрольного изображения должен быть не меньше 64 px.")
+    yy, xx = np.mgrid[0:size, 0:size]
+    x = xx / max(size - 1, 1)
+    y = yy / max(size - 1, 1)
+
+    gradient = np.empty((size, size, 3), dtype=np.float32)
+    gradient[:, :, 0] = 62 + 118 * x
+    gradient[:, :, 1] = 66 + 112 * y
+    gradient[:, :, 2] = 70 + 102 * (1 - 0.65 * x - 0.35 * y)
+    gradient_image = Image.fromarray(
+        np.uint8(np.rint(np.clip(gradient, 0, 255))), mode="RGB"
+    )
+
+    block = max(2, size // 32)
+    checker = ((xx // block + yy // block) % 2).astype(bool)
+    texture = np.empty((size, size, 3), dtype=np.uint8)
+    texture[checker] = (148, 112, 82)
+    texture[~checker] = (78, 118, 158)
+    texture_image = Image.fromarray(texture, mode="RGB")
+
+    edges = np.empty((size, size, 3), dtype=np.uint8)
+    edges[:, :size // 2] = (48, 48, 48)
+    edges[:, size // 2:] = (205, 205, 205)
+    edges[:size // 3, :] = (110, 110, 110)
+    edges[size // 3:2 * size // 3, :] = (180, 180, 180)
+    edges[2 * size // 3:, :] = (72, 72, 72)
+    edge_image = Image.fromarray(edges, mode="RGB")
+    draw = ImageDraw.Draw(edge_image)
+    draw.rectangle(
+        (size // 8, size // 8, size // 3, size // 3),
+        outline=(235, 165, 75),
+        width=max(1, size // 48),
+    )
+    draw.ellipse(
+        (size // 2, size // 2, size * 7 // 8, size * 7 // 8),
+        outline=(45, 115, 190),
+        width=max(1, size // 48),
+    )
+
+    return {
+        "mixed_geometry": {
+            "title": "Смешанная структура",
+            "description": "Сочетание плавных градиентов, регулярного рисунка и геометрических контуров.",
+            "image": build_sensitivity_reference(size),
+        },
+        "smooth_gradient": {
+            "title": "Плавные градиенты",
+            "description": "Три цветовых канала изменяются плавно и в разных направлениях; крупных резких контуров нет.",
+            "image": gradient_image,
+        },
+        "high_frequency_texture": {
+            "title": "Частая регулярная текстура",
+            "description": "Чередование небольших цветных ячеек создаёт частую периодическую структуру.",
+            "image": texture_image,
+        },
+        "step_edges": {
+            "title": "Ступени и геометрические границы",
+            "description": "Несколько областей с резкими перепадами интенсивности и контурными фигурами.",
+            "image": edge_image,
+        },
+    }
+
 def _resize_to_fraction(image: Image.Image, fraction: float) -> Image.Image:
     if not 0 < fraction < 1:
         raise ValueError("Доля масштаба должна быть между 0 и 1.")
@@ -168,7 +234,7 @@ def _pixel_mae(reference: Image.Image, variant: Image.Image) -> float:
 def run_sensitivity_analysis(
     image: Image.Image | None = None,
 ) -> dict[str, Any]:
-    """Compute feature deltas for a fixed, reproducible set of transformations."""
+    """Compute feature deltas for a reproducible transformation set on one selected pattern."""
     source = (image or build_sensitivity_reference()).convert("RGB")
     baseline = analyze_pil_image(source, original_size=source.size)
     variants = build_sensitivity_variants(source)
@@ -218,7 +284,7 @@ def run_sensitivity_analysis(
         },
         "method_note": (
             "Это профиль реакции выбранных дескрипторов на конкретные контролируемые "
-            "преобразования одного синтетического изображения. Pixel MAE рассчитывается "
+            "преобразования одного выбранного синтетического образца. Pixel MAE рассчитывается "
             "после приведения варианта к размеру исходника и служит только описанием "
             "изменения пикселей. Результаты не являются универсальными порогами "
             "допустимости и не заменяют анализ чувствительности на реальных корпусах."
