@@ -35,7 +35,7 @@ from anatomy_images.metric_passports import (
 from anatomy_images.validation import run_synthetic_reference_checks
 from anatomy_images.sensitivity import (
     SENSITIVITY_FEATURES,
-    build_sensitivity_reference,
+    build_sensitivity_reference_set,
     run_sensitivity_analysis,
 )
 
@@ -72,8 +72,9 @@ if "last_import_summary" not in st.session_state:
 
 
 @st.cache_data(show_spinner=False)
-def cached_sensitivity_payload() -> tuple[pd.DataFrame, dict[str, int], str]:
-    result = run_sensitivity_analysis()
+def cached_sensitivity_payload(reference_id: str) -> tuple[pd.DataFrame, dict[str, int], str]:
+    references = build_sensitivity_reference_set()
+    result = run_sensitivity_analysis(references[reference_id]["image"])
     return result["results"], result["summary"], result["method_note"]
 
 
@@ -617,13 +618,27 @@ elif page == "Анализ чувствительности":
         "Посмотрите, как меняются измеряемые характеристики при контролируемых изменениях одного синтетического изображения.",
     )
     st.info(
-        "Здесь используется только встроенный искусственный образец. Он не добавляется в ваш корпус, "
+        "Здесь используются только встроенные искусственные образцы. Они не добавляются в ваш корпус, "
         "а результаты не являются универсальными оценками устойчивости для естественных изображений."
     )
-    source_image = build_sensitivity_reference()
-    st.image(source_image, caption="Контрольный образец: градиенты, регулярная текстура и геометрические контуры", use_container_width=True)
+    reference_set = build_sensitivity_reference_set()
+    selected_reference_id = st.selectbox(
+        "Структура контрольного изображения",
+        list(reference_set),
+        format_func=lambda key: reference_set[key]["title"],
+    )
+    selected_reference = reference_set[selected_reference_id]
+    st.image(
+        selected_reference["image"],
+        caption=selected_reference["title"],
+        use_container_width=True,
+    )
+    st.caption(selected_reference["description"])
     with st.spinner("Вычисляются контрольные варианты…"):
-        sensitivity_df, sensitivity_summary, sensitivity_note = cached_sensitivity_payload()
+        sensitivity_df, sensitivity_summary, sensitivity_note = cached_sensitivity_payload(selected_reference_id)
+    sensitivity_df = sensitivity_df.copy()
+    sensitivity_df["reference_id"] = selected_reference_id
+    sensitivity_df["reference_title"] = selected_reference["title"]
 
     c1, c2, c3 = st.columns(3)
     c1.metric("Преобразований", sensitivity_summary["n_variants"])
@@ -696,6 +711,9 @@ elif page == "Анализ чувствительности":
             "application_version": __version__,
             "feature_pipeline_version": FEATURE_PIPELINE_VERSION,
             "metric_passport_version": PASSPORT_VERSION,
+            "reference_id": selected_reference_id,
+            "reference_title": selected_reference["title"],
+            "reference_description": selected_reference["description"],
             "summary": sensitivity_summary,
             "method_note": sensitivity_note,
             "rows": sensitivity_df.astype(object).where(pd.notna(sensitivity_df), None).to_dict(orient="records"),
