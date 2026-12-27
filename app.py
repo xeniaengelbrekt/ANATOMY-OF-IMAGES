@@ -181,6 +181,11 @@ def show_empty_state() -> None:
     st.info("Пока нет загруженных изображений. Перейдите в раздел **Загрузить изображения**, чтобы начать.")
 
 
+def navigate_to(page_name: str) -> None:
+    """Update sidebar navigation from a button callback before widgets render."""
+    st.session_state["page_nav"] = page_name
+
+
 def render_header(section: str, subtitle: str) -> None:
     st.markdown(f'<div class="brand-kicker">ANATOMY OF IMAGES / {section}</div>', unsafe_allow_html=True)
     st.title(section)
@@ -230,10 +235,14 @@ if page == "Главная":
                     st.subheader(title)
                     st.write(description)
                     st.caption(examples)
-                    if st.button("Посмотреть состав профиля", key=f"home_preset_{number}", use_container_width=True):
+                    if st.button(
+                        "Посмотреть состав профиля",
+                        key=f"home_preset_{number}",
+                        use_container_width=True,
+                        on_click=navigate_to,
+                        args=("Пресеты",),
+                    ):
                         st.session_state["requested_preset"] = title
-                        st.session_state["page_nav"] = "Пресеты"
-                        st.rerun()
     st.divider()
     st.subheader("Другие способы начать")
     left, right = st.columns(2)
@@ -241,16 +250,24 @@ if page == "Главная":
         with st.container(border=True):
             st.markdown("**Собрать собственный анализ**")
             st.write("Открыть каталог метрик и разобраться в формулах, параметрах и ограничениях.")
-            if st.button("Перейти к библиотеке метрик", key="home_custom", use_container_width=True):
-                st.session_state["page_nav"] = "Паспорта метрик"
-                st.rerun()
+            st.button(
+                "Перейти к библиотеке метрик",
+                key="home_custom",
+                use_container_width=True,
+                on_click=navigate_to,
+                args=("Паспорта метрик",),
+            )
     with right:
         with st.container(border=True):
             st.markdown("**Изучить на своём изображении**")
             st.write("Загрузить изображение и пройти учебный маршрут по его измеряемым характеристикам.")
-            if st.button("Начать с изображения", key="home_learning", use_container_width=True):
-                st.session_state["page_nav"] = "Загрузить изображения"
-                st.rerun()
+            st.button(
+                "Начать с изображения",
+                key="home_learning",
+                use_container_width=True,
+                on_click=navigate_to,
+                args=("Загрузить изображения",),
+            )
     st.info("Все профили — редактируемые стартовые конфигурации. Показатели описывают цифровые файлы и сами по себе не измеряют красоту, эмоции, внимание или психологические реакции.")
     if current_records():
         df = records_frame()
