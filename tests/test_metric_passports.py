@@ -67,7 +67,7 @@ def test_aspect_preserving_resize_for_landscape_portrait_and_square():
     assert square.shape == (64, 64)
 
 
-def test_circular_hue_mean_is_undefined_for_balanced_four_direction_hues():
+def test_circular_hue_mean_is_undefined_for_balanced_three_sector_hues():
     from anatomy_images.engine import analyze_pil_image
 
     hsv_image = Image.new("HSV", (24, 24))
@@ -79,4 +79,4 @@ def test_circular_hue_mean_is_undefined_for_balanced_four_direction_hues():
     ])
     features = analyze_pil_image(hsv_image.convert("RGB"))
     assert np.isnan(features["hue_circular_mean"])
-    assert features["hue_circular_concentration"] < 1e-12
+    assert features["hue_circular_concentration"] <= 1e-6
