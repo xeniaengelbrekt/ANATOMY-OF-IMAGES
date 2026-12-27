@@ -72,12 +72,17 @@ def current_records() -> list[dict[str, Any]]:
 def records_frame(records: list[dict[str, Any]] | None = None) -> pd.DataFrame:
     rows = []
     for record in records if records is not None else current_records():
+        profile = record.get("color_profile") or {}
         row = {
             "image_id": record["image_id"],
             "filename": record["filename"],
             "group": record["group"],
             "sha256": record["sha256"],
             "duplicate_of": record.get("duplicate_of", ""),
+            "color_management_status": profile.get("status", "unknown"),
+            "source_profile_name": profile.get("source_profile_name", ""),
+            "source_color_space": profile.get("source_color_space", ""),
+            "profile_sha256": profile.get("profile_sha256", ""),
         }
         row.update(record["features"])
         rows.append(row)
@@ -203,7 +208,7 @@ if page == "Главная":
 
 elif page == "Загрузить изображения":
     render_header("Загрузить изображения", "Добавьте изображения в текущую сессию. Заполнять метаданные заранее не нужно.")
-    st.markdown("Поддерживаются JPG, JPEG, PNG, WEBP, TIFF и BMP. Ограничения демо-версии: 20 МБ на файл, до 30 файлов и 150 МБ за одну загрузку, 40 млн пикселей после декодирования.")
+    st.markdown("Поддерживаются JPG, JPEG, PNG, WEBP, TIFF и BMP. Встроенные ICC-профили преобразуются в sRGB; для файлов без профиля предполагается sRGB, а CMYK без ICC не принимается. Ограничения демо-версии: 20 МБ на файл, до 30 файлов и 150 МБ за одну загрузку, 40 млн пикселей после декодирования.")
     uploads = st.file_uploader(
         "Выберите изображения",
         type=["jpg", "jpeg", "png", "webp", "tif", "tiff", "bmp"],
@@ -248,6 +253,7 @@ elif page == "Загрузить изображения":
                     "original_size": result["original_size"],
                     "processed_size": result["processed_size"],
                     "max_side": int(max_side),
+                    "color_profile": result["color_profile"],
                 }
                 st.session_state.records.append(record)
                 added += 1
@@ -263,7 +269,7 @@ elif page == "Загрузить изображения":
     if current_records():
         st.subheader("Содержимое текущей сессии")
         df = records_frame()
-        st.dataframe(df[["image_id", "filename", "group", "duplicate_of", "width_original", "height_original"]], use_container_width=True, hide_index=True)
+        st.dataframe(df[["image_id", "filename", "group", "duplicate_of", "color_management_status", "width_original", "height_original"]], use_container_width=True, hide_index=True)
         if st.button("Очистить текущий проект"):
             st.session_state.records = []
             st.session_state.last_import_summary = None
@@ -288,6 +294,16 @@ elif page == "Изучить изображение":
             st.markdown(f"**ID:** {record['image_id']}")
             st.markdown(f"**Группа:** {record['group']}")
             st.markdown(f"**SHA-256:** {record['sha256'][:24]}…")
+            profile = record.get("color_profile") or {}
+            profile_labels = {
+                "converted_embedded_icc_to_srgb": "Встроенный ICC преобразован в sRGB",
+                "assumed_srgb_no_embedded_profile": "ICC отсутствует; принято предположение sRGB",
+                "unknown": "Метаданные цветового профиля отсутствуют",
+            }
+            st.markdown(f"**Цветовое управление:** {profile_labels.get(profile.get('status', 'unknown'), profile.get('status', 'unknown'))}")
+            if profile.get("source_profile_name"):
+                st.caption(f"Исходный профиль: {profile['source_profile_name']} · {profile.get('source_color_space', '')}")
+
             for k, v in [("aspect_ratio", record["features"].get("aspect_ratio")), ("gray_entropy", record["features"].get("gray_entropy")), ("edge_density_canny", record["features"].get("edge_density_canny")), ("laplacian_variance", record["features"].get("laplacian_variance"))]:
                 if v is not None and np.isfinite(v):
                     st.metric(metric_label(k), f"{v:.4f}")
@@ -598,10 +614,10 @@ elif page == "Экспорт и отчёт":
             "n_images": len(records),
             "groups": sorted({r["group"] for r in records}),
             "images": [
-                {"image_id": r["image_id"], "filename": r["filename"], "group": r["group"], "sha256": r["sha256"], "duplicate_of": r.get("duplicate_of", ""), "original_size": list(r["original_size"]), "processed_size": list(r["processed_size"]), "max_side": r["max_side"]}
+                {"image_id": r["image_id"], "filename": r["filename"], "group": r["group"], "sha256": r["sha256"], "duplicate_of": r.get("duplicate_of", ""), "original_size": list(r["original_size"]), "processed_size": list(r["processed_size"]), "max_side": r["max_side"], "color_profile": r.get("color_profile", {})}
                 for r in records
             ],
-            "preprocessing": {"orientation": "EXIF orientation applied", "transparency": "composited on white", "resize": "proportional LANCZOS when longest side exceeds max_side", "colour": "Pillow RGB conversion; embedded ICC profiles are not converted to a common profile in this pipeline", "grayscale": "scikit-image rgb2gray weighted conversion"},
+            "preprocessing": {"orientation": "EXIF orientation applied", "colour": "Embedded ICC profiles converted to sRGB with LittleCMS perceptual intent; untagged RGB-like inputs assumed sRGB; unprofiled CMYK rejected", "transparency": "composited on white in linear-light sRGB", "resize": "proportional LANCZOS when longest side exceeds max_side", "grayscale": "scikit-image rgb2gray weighted conversion on sRGB-encoded values"},
             "interpretation_warning": "Computed values describe digital image files. They do not measure beauty, emotion, attention, preference, or psychological response.",
         }
         st.download_button("Скачать манифест воспроизводимости (JSON)", json.dumps(manifest, ensure_ascii=False, indent=2).encode("utf-8"), "anatomy_of_images_manifest.json", "application/json")
