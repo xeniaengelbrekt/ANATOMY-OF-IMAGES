@@ -1,6 +1,6 @@
 # ANATOMY OF IMAGES — current status
 
-**Application version:** 0.7.0 preview  
+**Application version:** 0.8.0 preview  
 **Feature pipeline:** 0.5.0  
 **Metric passport schema:** 1.0.0  
 **Repository:** xeniaengelbrekt/ANATOMY-OF-IMAGES  
@@ -27,7 +27,7 @@
 - JSON reproducibility manifest includes application, feature-pipeline and passport versions, runtime library versions (including LittleCMS), and colour/grayscale preprocessing notes.
 - Passport registry export is available as JSON and flattened CSV from the **«Паспорта метрик»** page.
 - Synthetic reference validation page **«Контрольные образцы»** generates five deterministic examples and checks ten numeric expectations; results can be exported to CSV/JSON.
-- Sensitivity analysis page **«Анализ чувствительности»** measures 11 descriptors across 11 controlled transformations (resolution, JPEG compression, additive Gaussian noise and central crop), producing 121 observations and CSV/JSON exports. Results are explicitly limited to one deterministic synthetic reference image.
+- Sensitivity analysis page **«Анализ чувствительности»** measures 11 descriptors across 11 controlled transformations (resolution, JPEG compression, additive Gaussian noise and central crop) on four deterministic synthetic reference patterns, producing 121 observations per selected pattern and CSV/JSON exports.
 - Per-image exploration and diagnostic maps for grayscale intensity, edges and local contrast.
 - User-defined group labels, descriptive group comparison and CSV export.
 - Technical corpus audit: configurable screening for short-side resolution, aspect-ratio bounds, exact duplicates, dHash near-duplicate candidates and mixed resize settings; per-image review table and CSV export.
@@ -49,7 +49,7 @@
 
 ## Verification performed
 
-**Verified code snapshot:** `915e3a70664cd9d06fc2bbdf70756ac58b4d1a66` (application 0.7.0; documentation-only commits followed).
+**Previously verified code snapshot:** `915e3a70664cd9d06fc2bbdf70756ac58b4d1a66` (application 0.7.0; 62 tests passed without warnings). CI for the four-pattern 0.8.0 update is pending.
 
 GitHub Actions Tests workflow:
 - Dependency installation: successful.
@@ -66,7 +66,7 @@ The legacy Matplotlib FutureWarning was removed in an earlier verified commit; t
 - The user must download CSV and JSON outputs before the session ends.
 - Only common raster formats are supported.
 - ICC support is limited to embedded RGB, CMYK and Gray profiles; unsupported profile spaces and inconsistent image/profile modes are rejected. Broader profile-corpus parity testing is still needed.
-- The current sensitivity profile uses one deterministic synthetic reference image; it does not estimate sensitivity across natural-image content or establish acceptable-change thresholds.
+- Sensitivity profiles cover four artificial patterns, but they do not estimate sensitivity across natural-image content or establish acceptable-change thresholds.
 - Metric implementation validation and broader corpus testing remain necessary before research-grade claims.
 - The live deployment is confirmed, but manual end-to-end testing with uploaded images and responsive-layout review remain outstanding.
 - The pairwise dHash scan is skipped when more than 500 images contain hashes to avoid an expensive all-pairs calculation.
@@ -74,8 +74,9 @@ The legacy Matplotlib FutureWarning was removed in an earlier verified commit; t
 
 ## Next steps
 
-1. Validate ICC conversion across a broader profile fixture corpus.
-2. Extend sensitivity analysis to several synthetic patterns and then curated natural-image corpora.
-3. Compare metric implementations with independent calculations/reference implementations.
-4. Manually test the public browser version when convenient.
-5. Continue toward project bundles, custom presets and downloadable research reports.
+1. Complete CI for application 0.8.0.
+2. Validate ICC conversion across a broader profile fixture corpus.
+3. Extend sensitivity analysis to curated natural-image corpora.
+4. Compare metric implementations with independent calculations/reference implementations.
+5. Manually test the public browser version when convenient.
+6. Continue toward project bundles, custom presets and downloadable research reports.
