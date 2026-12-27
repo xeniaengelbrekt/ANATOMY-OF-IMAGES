@@ -49,15 +49,16 @@
 
 ## Verification performed
 
-**Verified code snapshot:** `9e6585c30ff42093c3add5d3a7e478330e5abd50` (application 0.8.0; documentation-only commits followed).
+**Verified code snapshot:** `4ea40df4008fdf1ae8f7aa5462dcefce0018520a` (application 0.8.0; documentation-only commits followed).
 
 GitHub Actions Tests workflow:
 - Dependency installation: successful.
-- pytest -q: **66 passed; no warnings**.
+- pytest -q: **69 passed; no warnings**.
 - Python syntax check for app.py and the new package: successful.
 - Streamlit AppTest startup, metric-passport page, synthetic-validation page and sensitivity-analysis page: successful.
 - All four synthetic reference patterns completed the full 121-measurement sensitivity profile.
-- Exact transformation parameters are retained in the output rows as JSON strings.
+- Exact transformation parameters are retained in the result rows as machine-readable JSON.
+- Independent reference-value tests for center/periphery and spatial-grid luminance summaries passed.
 
 ## Limitations of preview 0.7
 
