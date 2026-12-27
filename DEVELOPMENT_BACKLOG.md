@@ -1,6 +1,6 @@
 # ANATOMY OF IMAGES — development backlog
 
-## Completed for preview 0.6
+## Completed for preview 0.7
 - [x] Add Streamlit application entry point and deployment dependencies.
 - [x] Build domain-neutral image import without mandatory metadata.
 - [x] Add classical feature extraction, diagnostic maps and descriptive group comparison.
@@ -22,9 +22,12 @@
 - [x] Composite transparency over white in linear-light sRGB after profile conversion.
 - [x] Add regression tests for ICC conversion, malformed profiles, untagged CMYK and alpha compositing.\n- [x] Add a synthetic validation module and UI page with five deterministic examples and ten expected-value checks.\n- [x] Export the synthetic validation protocol as CSV and JSON.
 - [x] Deploy public preview to Streamlit Community Cloud.
+- [x] Add reproducible synthetic sensitivity analysis for resize, JPEG compression, additive Gaussian noise and central crop.
+- [x] Add interactive sensitivity page with per-feature profile charts and CSV/JSON exports.
 
 ## Next — preview QA
-- [x] Complete CI for preview 0.6.0: 55 tests passed with no warnings; Python syntax and both research-tool page navigation checks succeeded.
+- [x] Complete CI for preview 0.6.0: 55 tests passed with no warnings; Python syntax and research-tool page navigation checks succeeded.
+- [ ] Complete CI for preview 0.7.0 sensitivity module and page.
 - [ ] Manually test on desktop and mobile browsers.
 - [ ] Test file upload, unsupported/corrupt files, batch limits and exact duplicates.
 - [ ] Test metric passport page, per-image passport links, group comparisons, transformation controls and downloads.
@@ -35,7 +38,7 @@
 - [ ] Validate ICC conversion on a broader set of embedded RGB, CMYK and Gray profiles, including unusual profile tags and malformed input.
 - [ ] Compare every included metric with primary literature and trusted reference implementations; source-level formula checks are documented, full reference parity remains open.
 - [ ] Add independent numeric reference fixtures for every family (beyond current synthetic invariants).
-- [ ] Expand sensitivity tests for resolution, aspect ratio, compression, colour modes/profiles, resizing and noise.
+- [ ] Expand sensitivity analysis across several synthetic patterns and then curated natural-image corpora; do not infer universal thresholds from the current single-pattern profile.
 - [ ] Review duplicate detection and input-file edge cases on a larger fixture corpus.
 - [ ] Add stable project-level metadata editing and optional user-defined fields.
 - [ ] Add group comparisons with uncertainty intervals only after sampling and model assumptions are specified.
