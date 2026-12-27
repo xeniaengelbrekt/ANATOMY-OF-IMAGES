@@ -7,6 +7,7 @@ and does not prescribe universal acceptable-change thresholds.
 from __future__ import annotations
 
 from io import BytesIO
+import json
 from typing import Any
 
 import numpy as np
@@ -256,6 +257,7 @@ def run_sensitivity_analysis(
                 "variant_id": variant["variant_id"],
                 "transformation": variant["transformation"],
                 "level": variant["level"],
+                "parameters_json": json.dumps(variant["parameters"], ensure_ascii=False, sort_keys=True),
                 "feature": feature,
                 "baseline": base_value,
                 "observed": observed_value,
