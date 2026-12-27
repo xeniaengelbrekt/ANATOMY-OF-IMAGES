@@ -133,3 +133,13 @@ def test_rgb_icc_profile_rejects_cmyk_image_mode_mismatch():
 
     with pytest.raises(ValueError, match="CMYK"):
         analyze_image_bytes(buffer.getvalue())
+
+
+def test_rgb_icc_profile_rejects_grayscale_image_mode_mismatch():
+    profile_bytes = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
+    image = Image.new("L", (96, 64), 128)
+    buffer = BytesIO()
+    image.save(buffer, format="TIFF", icc_profile=profile_bytes)
+
+    with pytest.raises(ValueError, match="Режим L несовместим"):
+        analyze_image_bytes(buffer.getvalue())
