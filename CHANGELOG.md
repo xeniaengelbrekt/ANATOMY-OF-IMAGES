@@ -17,6 +17,8 @@
 
 - Added a reproducible sensitivity-analysis module for three resize levels, three JPEG qualities, three additive Gaussian-noise levels and two central-crop levels.
 - Added 11 selected descriptors per variant (121 measurements in total), including baseline values, absolute/relative changes and pixel MAE after size alignment.
+- Added machine-readable transformation parameters to every result row and exports.
+- Added full sensitivity-profile tests for all four synthetic reference patterns.
 - Added interactive **«Анализ чувствительности»** page with per-feature charts and CSV/JSON export.
 - Added deterministic repeatability and geometry tests plus a Streamlit page smoke test.
 - Feature-computation formulas did not change; the feature-pipeline version remains 0.5.0.
