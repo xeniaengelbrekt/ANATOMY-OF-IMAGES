@@ -31,7 +31,7 @@ Per-channel arithmetic mean, population standard deviation (ddof=0), and Shannon
 Mean and population standard deviation for HSV saturation (S) and value (V). The conversion is performed on 8-bit RGB values through Pillow. V is the maximum encoded HSV channel, not physical luminance; HSV is not perceptually uniform.
 
 ### HUE_CIRCULAR_STATS
-Saturation-weighted circular mean hue and mean resultant concentration. Hue is represented as an angle on [0, 2π). When the total saturation weight is zero, both outputs are undefined. When the weighted resultant direction is effectively zero, the mean direction is also undefined and is returned as NaN; concentration remains available.
+Saturation-weighted circular mean hue and mean resultant concentration. Hue is represented as an angle on [0, 2π). When the total saturation weight is zero, both outputs are undefined. When the weighted resultant direction has relative length ≤ 1e−6, the mean direction is treated as numerically undefined and is returned as NaN; concentration remains available.
 
 ### HASLER_COLORFULNESS
 The Hasler–Süsstrunk opponent-colour statistic:
