@@ -4,6 +4,7 @@ from PIL import Image
 from anatomy_images.sensitivity import (
     SENSITIVITY_FEATURES,
     build_sensitivity_reference,
+    build_sensitivity_reference_set,
     build_sensitivity_variants,
     run_sensitivity_analysis,
 )
@@ -73,3 +74,37 @@ def test_sensitivity_analysis_accepts_supplied_source_without_mutating_it():
     assert result["reference_image"].size == source.size
     assert np.array_equal(np.asarray(source), original)
     assert result["summary"]["n_variants"] == 11
+
+
+def test_multiple_reference_patterns_are_distinct_and_repeatable():
+    first = build_sensitivity_reference_set()
+    second = build_sensitivity_reference_set()
+
+    expected_ids = {
+        "mixed_geometry",
+        "smooth_gradient",
+        "high_frequency_texture",
+        "step_edges",
+    }
+    assert set(first) == expected_ids
+    assert set(second) == expected_ids
+
+    fingerprints = set()
+    for reference_id in sorted(expected_ids):
+        image_a = first[reference_id]["image"]
+        image_b = second[reference_id]["image"]
+        assert image_a.size == (192, 192)
+        assert np.array_equal(np.asarray(image_a), np.asarray(image_b))
+        fingerprints.add(np.asarray(image_a).tobytes())
+
+    assert len(fingerprints) == len(expected_ids)
+
+
+def test_each_sensitivity_reference_has_the_expected_structure_metadata():
+    references = build_sensitivity_reference_set()
+    for reference_id, reference in references.items():
+        assert reference["title"]
+        assert reference["description"]
+        assert reference["image"].mode == "RGB"
+        assert reference["image"].width >= 64
+        assert reference["image"].height >= 64
