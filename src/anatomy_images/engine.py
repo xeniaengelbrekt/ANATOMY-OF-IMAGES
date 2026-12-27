@@ -89,7 +89,7 @@ def extract_features(rgb: np.ndarray, original_size: tuple[int, int]) -> dict[st
     h, w, _ = rgb.shape
     hsv = _rgb_to_hsv(rgb)
     gray = rgb2gray(rgb)
-    gray_u8 = np.uint8(np.clip(gray * 63, 0, 63))
+    gray_u8 = np.uint8(np.rint(np.clip(gray * 63, 0, 63)))
     glcm = graycomatrix(gray_u8, distances=[1, 3], angles=[0, np.pi/4, np.pi/2, 3*np.pi/4], levels=64, symmetric=True, normed=True)
     feats: dict[str, float | int | str] = {
         "width_original": int(original_size[0]), "height_original": int(original_size[1]),
