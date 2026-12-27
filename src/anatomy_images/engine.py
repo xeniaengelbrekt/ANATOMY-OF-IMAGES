@@ -85,7 +85,7 @@ def _difference_hash(rgb: np.ndarray, hash_size: int = 8) -> str:
 
 
 def extract_features(rgb: np.ndarray, original_size: tuple[int, int]) -> dict[str, float | int | str]:
-    """Compute the documented, classical image descriptors for pipeline 0.2.0."""
+    """Compute the documented, classical image descriptors for pipeline 0.5.0."""
     h, w, _ = rgb.shape
     hsv = _rgb_to_hsv(rgb)
     gray = rgb2gray(rgb)
