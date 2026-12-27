@@ -55,7 +55,11 @@ def compare_independent_groups(
     difference = mean_b - mean_a
     se2 = var_a / len(a) + var_b / len(b)
     if not np.isfinite(se2) or se2 <= 0:
-        welch_t, welch_p, df, ci_low, ci_high = 0.0, 1.0, float("inf"), difference, difference
+        # Degenerate zero-variance samples: report the deterministic contrast
+        # without pretending that a finite standard error exists.
+        welch_t = 0.0 if difference == 0 else float(np.copysign(np.inf, difference))
+        welch_p = 1.0 if difference == 0 else 0.0
+        df, ci_low, ci_high = float("inf"), difference, difference
     else:
         df = se2**2 / (
             (var_a / len(a)) ** 2 / (len(a) - 1)
