@@ -1,5 +1,15 @@
 # Changelog — ANATOMY OF IMAGES
 
+## 0.8.0 — 2026-12-27
+
+**Feature pipeline:** 0.5.0  
+**Metric passport schema:** 1.0.0
+
+- Expanded the sensitivity-analysis reference set from one to four deterministic synthetic patterns: mixed geometry, smooth gradients, high-frequency texture and step edges.
+- Added a selector to run the same 11 transformations against each selected pattern.
+- Added tests for distinctness, repeatability, metadata and interface switching.
+- Feature-computation formulas did not change; the feature-pipeline version remains 0.5.0.
+
 ## 0.7.0 — 2026-12-27
 
 **Feature pipeline:** 0.5.0  
