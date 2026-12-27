@@ -1,5 +1,14 @@
 # Changelog — ANATOMY OF IMAGES
 
+## 0.6.0 — 2026-12-27
+
+**Feature pipeline:** 0.5.0  
+**Metric passport schema:** 1.0.0
+
+- Added an interactive synthetic reference validation page with five deterministic image examples and ten pre-specified numeric checks.
+- Added per-example results plus CSV and JSON protocol exports.
+- Added Streamlit navigation and module tests for the synthetic validation suite.
+
 ## 0.5.0 — 2026-12-27
 
 **Feature pipeline:** 0.5.0  
