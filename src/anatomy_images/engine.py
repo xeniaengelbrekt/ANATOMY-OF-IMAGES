@@ -79,9 +79,14 @@ def extract_features(rgb: np.ndarray, original_size: tuple[int, int]) -> dict[st
     sin_sum = float((np.sin(hue) * saturation).sum())
     cos_sum = float((np.cos(hue) * saturation).sum())
     weight_sum = float(saturation.sum())
+    resultant_length = float(np.hypot(sin_sum, cos_sum))
     if weight_sum > 0:
-        feats["hue_circular_mean"] = float((np.arctan2(sin_sum, cos_sum) / (2 * np.pi)) % 1.0)
-        feats["hue_circular_concentration"] = float(np.sqrt(sin_sum**2 + cos_sum**2) / weight_sum)
+        # A direction is undefined when the weighted resultant vector vanishes.
+        if resultant_length > weight_sum * 1e-12:
+            feats["hue_circular_mean"] = float((np.arctan2(sin_sum, cos_sum) / (2 * np.pi)) % 1.0)
+        else:
+            feats["hue_circular_mean"] = float("nan")
+        feats["hue_circular_concentration"] = float(resultant_length / weight_sum)
     else:
         feats["hue_circular_mean"] = float("nan")
         feats["hue_circular_concentration"] = float("nan")
