@@ -1,7 +1,13 @@
 from __future__ import annotations
 
 import json
+import json
 from datetime import datetime, timezone
+import sys
+
+import PIL
+import scipy
+import skimage
 from io import BytesIO
 from typing import Any
 
@@ -20,6 +26,13 @@ from anatomy_images.engine import (
 )
 from anatomy_images.presets import METRIC_EXPLANATIONS, PRESETS, metric_family
 from anatomy_images.quality import audit_corpus
+from anatomy_images.metric_passports import (
+    FEATURE_PIPELINE_VERSION,
+    PASSPORT_VERSION,
+    METRIC_PASSPORTS,
+    REFERENCES,
+    get_metric_passport,
+)
 
 st.set_page_config(
     page_title="ANATOMY OF IMAGES",
@@ -105,6 +118,34 @@ def metric_description(key: str) -> str:
     return generic.get(family, "Числовой дескриптор изображения. См. методологические ограничения в документации.")
 
 
+def render_metric_passport(passport: dict[str, Any]) -> None:
+    st.caption(f"{passport['passport_id']} · паспорт {passport['passport_version']} · конвейер {FEATURE_PIPELINE_VERSION}")
+    st.markdown("**Операционализируемое свойство**")
+    st.write(passport["property"])
+    st.markdown("**Определение и формула**")
+    st.write(passport["definition"])
+    st.code(passport["formula"])
+    st.markdown("**Параметры реализации**")
+    st.write(passport["parameters"])
+    st.markdown("**Предобработка**")
+    st.write(passport["preprocessing"])
+    st.markdown("**Единицы и ожидаемый диапазон**")
+    st.write(f"{passport['units']} Диапазон: {passport['expected_range']}")
+    st.markdown("**Чувствительность**")
+    for item in passport["sensitivities"]:
+        st.markdown(f"- {item}")
+    st.markdown("**Границы интерпретации**")
+    for item in passport["interpretation_limits"]:
+        st.markdown(f"- {item}")
+    if passport["references"]:
+        st.markdown("**Источники**")
+        for reference_id in passport["references"]:
+            reference = REFERENCES[reference_id]
+            st.markdown(f"- [{reference_id}]({reference['url']}) — {reference['citation']}")
+            st.caption(reference["role"])
+    st.warning(passport["validation_status"])
+
+
 def show_empty_state() -> None:
     st.info("Пока нет загруженных изображений. Перейдите в раздел **Загрузить изображения**, чтобы начать.")
 
@@ -121,7 +162,7 @@ with st.sidebar:
     st.caption("Исследуй. Измеряй. Понимай.")
     page = st.radio(
         "Навигация",
-        ["Главная", "Загрузить изображения", "Изучить изображение", "Анализ корпуса", "Сравнить группы", "Эксперимент", "Учебная лаборатория", "Пресеты", "Экспорт и отчёт"],
+        ["Главная", "Загрузить изображения", "Изучить изображение", "Анализ корпуса", "Сравнить группы", "Эксперимент", "Учебная лаборатория", "Пресеты", "Паспорта метрик", "Экспорт и отчёт"],
         label_visibility="collapsed",
     )
     st.divider()
@@ -272,6 +313,10 @@ elif page == "Изучить изображение":
                     with st.expander(f"{title} · {value:.5g}"):
                         st.write(desc)
                         st.caption(f"Техническое имя показателя: {key}")
+                        passport = get_metric_passport(key)
+                        if passport:
+                            with st.expander("Открыть паспорт измерения"):
+                                render_metric_passport(passport)
 
 
 elif page == "Анализ корпуса":
@@ -456,6 +501,29 @@ elif page == "Пресеты":
     st.warning("Пресеты — удобные конфигурации, а не утверждённые профессиональные стандарты. Их состав требует методологического обоснования под конкретную задачу и тип материала.")
 
 
+elif page == "Паспорта метрик":
+    render_header("Паспорта метрик", "Операциональные определения, формулы, параметры реализации и ограничения каждого показателя.")
+    st.caption(f"Реестр паспортов {PASSPORT_VERSION} · версия конвейера {FEATURE_PIPELINE_VERSION}")
+    st.info("Паспорт описывает точную реализацию показателя в приложении. Наличие формулы и источника не означает, что показатель уже прошёл независимую валидацию.")
+    families = list(dict.fromkeys(passport["family"] for passport in METRIC_PASSPORTS))
+    selected_family = st.selectbox("Семейство", ["Все семейства"] + families)
+    candidates = [
+        passport for passport in METRIC_PASSPORTS
+        if selected_family == "Все семейства" or passport["family"] == selected_family
+    ]
+    labels = {
+        f"{passport['title']} · {passport['passport_id']}": passport
+        for passport in candidates
+    }
+    selected_label = st.selectbox("Показатель", list(labels))
+    selected_passport = labels[selected_label]
+    render_metric_passport(selected_passport)
+    st.divider()
+    st.markdown("**Выходные переменные, связанные с паспортом**")
+    st.code(", ".join(selected_passport["feature_keys"]))
+    st.caption(f"Статус проверки: {selected_passport['validation_status']}")
+
+
 elif page == "Экспорт и отчёт":
     render_header("Экспорт и отчёт", "Скачайте результаты и конфигурацию текущей сессии.")
     records = current_records()
@@ -469,6 +537,17 @@ elif page == "Экспорт и отчёт":
         manifest = {
             "application": "ANATOMY OF IMAGES",
             "application_version": __version__,
+            "feature_pipeline_version": FEATURE_PIPELINE_VERSION,
+            "metric_passport_version": PASSPORT_VERSION,
+            "software_versions": {
+                "python": sys.version.split()[0],
+                "numpy": np.__version__,
+                "pandas": pd.__version__,
+                "pillow": PIL.__version__,
+                "scipy": scipy.__version__,
+                "scikit_image": skimage.__version__,
+                "streamlit": st.__version__,
+            },
             "created_utc": datetime.now(timezone.utc).isoformat(),
             "analysis_method": "classical image-processing features; no neural networks or semantic classification",
             "n_images": len(records),
@@ -477,7 +556,7 @@ elif page == "Экспорт и отчёт":
                 {"image_id": r["image_id"], "filename": r["filename"], "group": r["group"], "sha256": r["sha256"], "duplicate_of": r.get("duplicate_of", ""), "original_size": list(r["original_size"]), "processed_size": list(r["processed_size"]), "max_side": r["max_side"]}
                 for r in records
             ],
-            "preprocessing": {"orientation": "EXIF orientation applied", "transparency": "composited on white", "resize": "proportional LANCZOS when longest side exceeds max_side", "colour": "Pillow RGB conversion"},
+            "preprocessing": {"orientation": "EXIF orientation applied", "transparency": "composited on white", "resize": "proportional LANCZOS when longest side exceeds max_side", "colour": "Pillow RGB conversion; embedded ICC profiles are not converted to a common profile in this pipeline", "grayscale": "scikit-image rgb2gray weighted conversion"},
             "interpretation_warning": "Computed values describe digital image files. They do not measure beauty, emotion, attention, preference, or psychological response.",
         }
         st.download_button("Скачать манифест воспроизводимости (JSON)", json.dumps(manifest, ensure_ascii=False, indent=2).encode("utf-8"), "anatomy_of_images_manifest.json", "application/json")
@@ -485,6 +564,6 @@ elif page == "Экспорт и отчёт":
         st.markdown("- Проверьте происхождение и состав выборки.\n- Просмотрите точные и потенциальные дубликаты.\n- Не интерпретируйте описательные различия как причинные эффекты.\n- Сохраняйте версию приложения и параметры предобработки.\n- Не смешивайте показатели разных шкал без обоснования и стандартизации.")
 
 st.markdown(
-    '<div class="footer-note">ANATOMY OF IMAGES · Preview 0.1 · Классические методы анализа изображений. Файлы обрабатываются в памяти текущей сессии и не сохраняются приложением в постоянное хранилище.</div>',
+    '<div class="footer-note">ANATOMY OF IMAGES · Preview 0.2 · Классические методы анализа изображений. Файлы обрабатываются в памяти текущей сессии и не сохраняются приложением в постоянное хранилище.</div>',
     unsafe_allow_html=True,
 )
