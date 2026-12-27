@@ -28,6 +28,25 @@ def _rgb_to_hsv(rgb: np.ndarray) -> np.ndarray:
     return np.asarray(Image.fromarray(np.uint8(np.clip(rgb, 0, 1) * 255)).convert("HSV"), dtype=np.float32) / 255.0
 
 
+def resize_preserving_aspect(image: np.ndarray, longest_side: int) -> np.ndarray:
+    """Resize a 2-D image so its longest side matches a target length.
+
+    Aspect ratio is preserved; rounding can make the longest side differ by
+    at most one pixel from the requested length.
+    """
+    if image.ndim != 2:
+        raise ValueError("Ожидается двумерное изображение в градациях серого.")
+    if longest_side < 1:
+        raise ValueError("longest_side должен быть положительным.")
+    height, width = image.shape
+    scale = longest_side / max(height, width)
+    output_shape = (
+        max(1, int(round(height * scale))),
+        max(1, int(round(width * scale))),
+    )
+    return resize(image, output_shape, anti_aliasing=True).astype(np.float32)
+
+
 def _difference_hash(rgb: np.ndarray, hash_size: int = 8) -> str:
     gray = Image.fromarray(np.uint8(np.clip(rgb, 0, 1) * 255)).convert("L").resize((hash_size + 1, hash_size), Image.Resampling.LANCZOS)
     arr = np.asarray(gray, dtype=np.int16)
@@ -39,7 +58,7 @@ def _difference_hash(rgb: np.ndarray, hash_size: int = 8) -> str:
 
 
 def extract_features(rgb: np.ndarray, original_size: tuple[int, int]) -> dict[str, float | int | str]:
-    """Compute the documented, classical image descriptors used in preview 0.1."""
+    """Compute the documented, classical image descriptors for pipeline 0.2.0."""
     h, w, _ = rgb.shape
     hsv = _rgb_to_hsv(rgb)
     gray = rgb2gray(rgb)
@@ -104,7 +123,7 @@ def extract_features(rgb: np.ndarray, original_size: tuple[int, int]) -> dict[st
             feats[f"spatial_{name}_std_{grid}x{grid}"] = float(np.std(vals))
             feats[f"spatial_{name}_cv_{grid}x{grid}"] = float(np.std(vals) / (np.mean(vals) + 1e-8))
     for side in (64, 128, 256):
-        scaled = resize(gray, (side, side), anti_aliasing=True)
+        scaled = resize_preserving_aspect(gray, side)
         feats[f"edge_density_scale_{side}"] = float(canny(scaled, sigma=1.0).mean())
     yy, xx = np.ogrid[:h, :w]
     ellipse = ((xx - (w-1)/2) / max(w*0.25, 1))**2 + ((yy - (h-1)/2) / max(h*0.25, 1))**2 <= 1
