@@ -24,7 +24,7 @@
 - [x] Deploy public preview to Streamlit Community Cloud.
 
 ## Next — preview QA
-- [x] Complete CI for preview 0.5.0: 51 tests passed, with one legacy Matplotlib warning. CI for preview 0.6.0 and the synthetic validation page is in progress.
+- [x] Complete CI for preview 0.6.0: 55 tests passed with no warnings; Python syntax and both research-tool page navigation checks succeeded.
 - [ ] Manually test on desktop and mobile browsers.
 - [ ] Test file upload, unsupported/corrupt files, batch limits and exact duplicates.
 - [ ] Test metric passport page, per-image passport links, group comparisons, transformation controls and downloads.
