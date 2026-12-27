@@ -22,6 +22,7 @@
 - Versioned metric passport registry for every engine feature output, including operational definitions, formulas, parameters, units/ranges, preprocessing, sensitivities, interpretation limits and source references.
 - New Streamlit page **«Паспорта метрик»**; passports can also be opened from individual metric details.
 - JSON reproducibility manifest includes application, feature-pipeline and passport versions, plus runtime library versions and colour/grayscale preprocessing notes.
+- Passport registry export is available as JSON and flattened CSV from the **«Паспорта метрик»** page.
 - Per-image exploration and diagnostic maps for grayscale intensity, edges and local contrast.
 - User-defined group labels, descriptive group comparison and CSV export.
 - Technical corpus audit: configurable screening for short-side resolution, aspect-ratio bounds, exact duplicates, dHash near-duplicate candidates and mixed resize settings; per-image review table and CSV export.
