@@ -1,7 +1,7 @@
 # Metric passports — ANATOMY OF IMAGES
 
 **Passport schema:** 1.0.0  
-**Feature pipeline:** 0.2.0  
+**Feature pipeline:** 0.3.0  
 **Application:** preview 0.2.0  
 **Status:** operational definitions documented; external reference checks and empirical sensitivity validation are still in progress.
 
@@ -64,7 +64,7 @@ The grayscale image is partitioned into 4×4 cells. The mean value for each of t
 Mean absolute difference between the grayscale image and its horizontal or vertical reflection. This tests exact pixelwise agreement under a chosen reflection, without registration or object alignment. It is not a complete measure of perceptual or semantic symmetry.
 
 ### SPATIAL_GRID_SUMMARIES
-For grids of 2×2 and 4×4, the implementation summarizes cell-level edge density, local contrast, and grayscale intensity using their mean, population standard deviation, and coefficient of variation. The local-contrast map is built after reducing each dimension to between 9 and 72 pixels, applying a 9×9 uniform filter to estimate local standard deviation, and resizing that map back to the processed image size. The coefficient of variation is `std / (mean + 1e-8)`.
+For grids of 2×2 and 4×4, the implementation summarizes cell-level edge density, local contrast, and grayscale intensity using their mean, population standard deviation, and coefficient of variation. The local-contrast map is built by proportionally reducing images whose longest side exceeds 72 px (smaller images are not upscaled), applying a uniform filter with a window no larger than 9×9 and clipped to the reduced image dimensions for extreme aspect ratios, and resizing that map back to the processed image size. The aspect ratio is preserved during reduction. The coefficient of variation is `std / (mean + 1e-8)`.
 
 The grid is an explicit analytical choice. Cell boundaries, crop, aspect ratio, and the low-mean denominator of CV affect results.
 
