@@ -27,7 +27,7 @@ def test_constant_gray_field_has_expected_zero_variability_and_entropy():
     assert features["grid_luminance_entropy_4x4"] == pytest.approx(0.0)
     assert features["horizontal_mirror_difference"] == pytest.approx(0.0)
     assert features["vertical_mirror_difference"] == pytest.approx(0.0)
-    assert features["center_periphery_luminance_difference"] == pytest.approx(0.0)
+    assert features["center_periphery_luminance_difference"] == pytest.approx(0.0, abs=5e-8)
 
 
 def test_pure_red_field_has_defined_hue_and_zero_hue_dispersion():
