@@ -1,0 +1,75 @@
+import numpy as np
+from PIL import Image
+
+from anatomy_images.sensitivity import (
+    SENSITIVITY_FEATURES,
+    build_sensitivity_reference,
+    build_sensitivity_variants,
+    run_sensitivity_analysis,
+)
+
+
+def test_sensitivity_analysis_has_expected_reproducible_design():
+    result = run_sensitivity_analysis()
+    assert result["summary"] == {
+        "n_variants": 11,
+        "n_features": len(SENSITIVITY_FEATURES),
+        "n_measurements": 11 * len(SENSITIVITY_FEATURES),
+    }
+    assert len(result["variants"]) == 11
+    assert len(result["results"]) == 11 * len(SENSITIVITY_FEATURES)
+    assert set(result["results"]["feature"]) == set(SENSITIVITY_FEATURES)
+    assert result["results"]["observed"].map(np.isfinite).all()
+
+
+def test_sensitivity_variants_are_deterministic_for_same_reference():
+    reference = build_sensitivity_reference()
+    first = build_sensitivity_variants(reference)
+    second = build_sensitivity_variants(reference)
+
+    assert [item["variant_id"] for item in first] == [item["variant_id"] for item in second]
+    for left, right in zip(first, second):
+        assert left["image"].size == right["image"].size
+        assert np.array_equal(
+            np.asarray(left["image"]),
+            np.asarray(right["image"]),
+        )
+
+
+def test_noise_levels_use_a_shared_seed_and_increasing_declared_sigma():
+    variants = build_sensitivity_variants(build_sensitivity_reference())
+    noise = [item for item in variants if item["transformation"] == "Аддитивный гауссов шум"]
+
+    assert [item["parameters"]["sigma_fraction"] for item in noise] == [0.01, 0.03, 0.06]
+    assert len({item["parameters"]["seed"] for item in noise}) == 1
+    assert len({item["image"].size for item in noise}) == 1
+
+
+def test_resize_and_crop_variants_expose_geometric_changes():
+    source = build_sensitivity_reference()
+    variants = build_sensitivity_variants(source)
+    resized = [item for item in variants if item["transformation"] == "Уменьшение разрешения"]
+    cropped = [item for item in variants if item["transformation"] == "Центральное кадрирование"]
+
+    assert [item["image"].size for item in resized] == [(144, 144), (96, 96), (48, 48)]
+    assert all(item["image"].size == source.size for item in cropped)
+    assert all(not np.array_equal(np.asarray(item["image"]), np.asarray(source)) for item in cropped)
+
+
+def test_sensitivity_analysis_reports_pixel_difference_and_interpretation_limit():
+    result = run_sensitivity_analysis()
+    pixel_mae = result["results"].groupby("variant_id")["pixel_mae_srgb"].first()
+
+    assert len(pixel_mae) == 11
+    assert (pixel_mae > 0).all()
+    assert "не являются универсальными порогами" in result["method_note"]
+
+
+def test_sensitivity_analysis_accepts_supplied_source_without_mutating_it():
+    source = Image.new("RGB", (96, 96), (110, 125, 140))
+    original = np.asarray(source).copy()
+    result = run_sensitivity_analysis(source)
+
+    assert result["reference_image"].size == source.size
+    assert np.array_equal(np.asarray(source), original)
+    assert result["summary"]["n_variants"] == 11
