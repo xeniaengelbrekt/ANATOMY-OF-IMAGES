@@ -58,7 +58,7 @@ The 64/128/256 variants resize the image so its longest side matches the target 
 Population variance of the response from `skimage.filters.laplace` using its default 3×3 discrete operator. It is a content-dependent sharpness proxy and is sensitive to texture, noise, contrast, scale, and resampling. It is not a calibrated blur or photographic quality measure.
 
 ### GRID_INTENSITY_ENTROPY
-The grayscale image is partitioned into 4×4 cells. The mean value for each of the 16 cells is assigned to one of eight equal-width bins on [0, 1], and Shannon entropy is calculated over the cell-bin frequencies. It does not retain the spatial arrangement of the 16 cells.
+The grayscale image is partitioned into 4×4 cells. The mean value for each of the 16 cells is assigned to one of eight equal-width bins on [0, 1], and Shannon entropy is calculated over the cell-bin frequencies (at most 3 bits for 8 bins). It does not retain the spatial arrangement of the 16 cells.
 
 ### MIRROR_DIFFERENCE
 Mean absolute difference between the grayscale image and its horizontal or vertical reflection. This tests exact pixelwise agreement under a chosen reflection, without registration or object alignment. It is not a complete measure of perceptual or semantic symmetry.
