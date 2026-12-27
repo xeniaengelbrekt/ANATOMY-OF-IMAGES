@@ -2,7 +2,7 @@
 
 **Passport schema:** 1.0.0  
 **Feature pipeline:** 0.3.0  
-**Application:** preview 0.2.0  
+**Application:** preview 0.3.0  
 **Status:** operational definitions documented; external reference checks and empirical sensitivity validation are still in progress.
 
 This file describes the implementation currently used by `src/anatomy_images/engine.py`. The interactive registry is exposed in the application under **«Паспорта метрик»**. The code registry in `src/anatomy_images/metric_passports.py` is the structured source of truth for the UI and tests.
