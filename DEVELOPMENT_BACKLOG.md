@@ -1,6 +1,6 @@
 # ANATOMY OF IMAGES — development backlog
 
-## Completed for preview 0.3
+## Completed for preview 0.4
 - [x] Add Streamlit application entry point and deployment dependencies.
 - [x] Build domain-neutral image import without mandatory metadata.
 - [x] Add classical feature extraction, diagnostic maps and descriptive group comparison.
@@ -15,11 +15,12 @@
 - [x] Preserve aspect ratio when downsampling for local-contrast maps; avoid upscaling small images.
 - [x] Bump application and feature pipeline to 0.3.0 after calculation changes.
 - [x] Mark circular mean hue undefined when its weighted resultant direction vanishes.
-- [x] Add synthetic-image invariants and aspect-ratio resize tests.
+- [x] Add synthetic-image invariants, aspect-ratio resize tests and independent numeric reference fixtures for entropy, Hasler colourfulness, GLCM and mirror difference.
+- [x] Round GLCM quantization to nearest gray level to avoid white-endpoint truncation from float precision; bump pipeline to 0.4.0.
 - [x] Deploy public preview to Streamlit Community Cloud.
 
 ## Next — preview QA
-- [x] Complete CI for preview 0.3.0: 39 tests passed; Python syntax validation succeeded.
+- [x] Complete CI for preview 0.3.0: 39 tests passed; Python syntax validation succeeded. CI for 0.4.0 and four additional numerical reference tests is pending.
 - [ ] Manually test on desktop and mobile browsers.
 - [ ] Test file upload, unsupported/corrupt files, batch limits and exact duplicates.
 - [ ] Test metric passport page, per-image passport links, group comparisons, transformation controls and downloads.
