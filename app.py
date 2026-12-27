@@ -312,7 +312,24 @@ elif page == "Рабочее пространство":
         st.write(preset["note"])
         st.button("Открыть справочник методов", on_click=navigate_to, args=("Библиотека методов",), key="workspace_open_library")
 
-    st.subheader("1. Изображения")
+    st.subheader("1. Какой анализ вы хотите провести?")
+    analysis_modes = {
+        "Одно изображение": "Подробно разобрать одно изображение и объяснить каждый показатель.",
+        "Группа изображений": "Описать корпус: диапазоны, типичные значения и разброс.",
+        "Сравнить изображения": "Сопоставить два или более изображения по выбранным характеристикам.",
+        "Сравнить группы": "Сопоставить две или более группы; статистический вывод зависит от дизайна исследования.",
+    }
+    analysis_mode = st.radio("Тип анализа", list(analysis_modes), key=f"analysis_mode_{preset['id']}")
+    st.write(analysis_modes[analysis_mode])
+    if analysis_mode == "Одно изображение":
+        st.caption("Выберите ровно один файл.")
+    elif analysis_mode == "Группа изображений":
+        st.caption("До 30 файлов за загрузку, до 150 МБ суммарно и до 20 МБ на файл.")
+    elif analysis_mode == "Сравнить изображения":
+        st.caption("Нужно не менее двух файлов. Сравнение отдельных изображений будет описательным.")
+    else:
+        st.caption("Загрузите изображения с разными названиями групп. Не смешивайте парные и независимые наблюдения.")
+    st.subheader("2. Изображения")
     uploads = st.file_uploader(
         "Добавить изображения",
         type=["jpg", "jpeg", "png", "webp", "tif", "tiff", "bmp"],
@@ -330,7 +347,11 @@ elif page == "Рабочее пространство":
     invalid_uploads = bool(uploads and (len(uploads) > 30 or sum(item.size for item in uploads) > 150 * 1024 * 1024))
     if invalid_uploads:
         st.error("Ограничение загрузки: не более 30 файлов и 150 МБ за один пакет.")
-    if st.button("Загрузить и рассчитать показатели", type="primary", disabled=not uploads or invalid_uploads):
+    if analysis_mode == "Одно изображение" and uploads and len(uploads) != 1:
+        st.warning("Для этого режима выберите ровно одно изображение.")
+    if analysis_mode == "Сравнить изображения" and uploads and len(uploads) < 2:
+        st.warning("Для сравнения нужно не менее двух изображений.")
+    if st.button("Загрузить и рассчитать показатели", type="primary", disabled=not uploads or invalid_uploads or (analysis_mode == "Одно изображение" and len(uploads) != 1) or (analysis_mode == "Сравнить изображения" and len(uploads) < 2)):
         added, errors = 0, []
         existing_hashes = {item["sha256"]: item["image_id"] for item in current_records()}
         for upload in uploads:
@@ -373,15 +394,54 @@ elif page == "Рабочее пространство":
     records = current_records()
     if records:
         st.divider()
-        st.subheader("2. Результаты выбранного профиля")
+        st.subheader("3. Результаты выбранного анализа")
         df_all = records_frame()
         available_metrics = [key for key in chosen_metrics if key in df_all.columns]
         if not available_metrics:
             st.warning("Выберите хотя бы один показатель, доступный в результатах.")
         else:
             view = df_all[["image_id", "filename", "group"] + available_metrics].copy()
-            st.subheader("Что показывают измерения")
-            if len(records) == 1:
+            if analysis_mode == "Сравнить изображения":
+                st.subheader("Сравнение изображений")
+                options = {f"{row.filename} · {row.image_id}": row.image_id for row in df_all.itertuples()}
+                selected = st.multiselect("Выберите два или более изображения", list(options), default=list(options)[:min(2, len(options))], key=f"compare_images_{preset['id']}")
+                selected_ids = [options[label] for label in selected]
+                chosen = df_all[df_all["image_id"].isin(selected_ids)]
+                if len(chosen) >= 2:
+                    st.dataframe(chosen[["filename"] + available_metrics], use_container_width=True, hide_index=True)
+                    st.markdown("**Как отличаются выбранные изображения**")
+                    for metric in available_metrics:
+                        vals = pd.to_numeric(chosen[metric], errors="coerce").dropna()
+                        if len(vals) < 2:
+                            continue
+                        delta = float(vals.iloc[1] - vals.iloc[0])
+                        relation = "выше" if delta > 0 else "ниже" if delta < 0 else "такое же"
+                        st.write(f"**{metric_label(metric)}:** у «{chosen.iloc[1]['filename']}» значение {relation}, чем у «{chosen.iloc[0]['filename']}», на {abs(delta):.4g}.")
+                        st.caption(BEGINNER_EXPLANATIONS.get(metric, metric_description(metric)))
+                else:
+                    st.info("Выберите не менее двух изображений.")
+            elif analysis_mode == "Сравнить группы":
+                st.subheader("Сравнение групп")
+                names = sorted(df_all["group"].dropna().astype(str).unique())
+                if len(names) >= 2:
+                    group_a = st.selectbox("Первая группа", names, key=f"compare_group_a_{preset['id']}")
+                    group_b = st.selectbox("Вторая группа", [name for name in names if name != group_a], key=f"compare_group_b_{preset['id']}")
+                    a, b = df_all[df_all["group"] == group_a], df_all[df_all["group"] == group_b]
+                    st.write(f"В группе «{group_a}» — {len(a)} изображений; в группе «{group_b}» — {len(b)}.")
+                    rows = []
+                    for metric in available_metrics:
+                        av = pd.to_numeric(a[metric], errors="coerce").dropna()
+                        bv = pd.to_numeric(b[metric], errors="coerce").dropna()
+                        if len(av) and len(bv):
+                            rows.append({"Показатель": metric_label(metric), "Среднее A": av.mean(), "Среднее B": bv.mean(), "Разница B − A": bv.mean()-av.mean(), "Медиана A": av.median(), "Медиана B": bv.median(), "n A": len(av), "n B": len(bv)})
+                    if rows:
+                        st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
+                        st.warning("Это описательное сравнение, не проверка статистической значимости. Перед выбором критерия нужно определить независимость или парность наблюдений, единицу анализа и способ формирования групп. Пиксели одного изображения не являются независимыми наблюдениями.")
+                else:
+                    st.info("Для сравнения нужны минимум две разные метки групп. Добавьте изображения с разными названиями групп.")
+            else:
+                st.subheader("Что показывают измерения")
+            if analysis_mode == "Одно изображение" and len(records) == 1:
                 record = records[0]
                 preview = Image.open(BytesIO(record["preview_png"])).convert("RGB")
                 rgb = np.asarray(preview, dtype=np.float32) / 255.0
@@ -410,7 +470,7 @@ elif page == "Рабочее пространство":
                             st.caption(f"Как понимать: {passport['definition']}")
                             if passport["interpretation_limits"]:
                                 st.caption("Важно: " + " ".join(passport["interpretation_limits"]))
-            else:
+            elif analysis_mode == "Группа изображений":
                 st.dataframe(view, use_container_width=True, hide_index=True)
                 st.subheader("Распределения по набору изображений")
                 st.write("Здесь графики показывают, как значения показателя распределены между загруженными изображениями. Для одного изображения такие графики не строятся.")
