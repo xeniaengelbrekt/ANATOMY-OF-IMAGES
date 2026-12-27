@@ -81,7 +81,7 @@ def compare_independent_groups(
         hedges_g = None
 
     mw = stats.mannwhitneyu(a, b, alternative="two-sided", method="auto")
-    rank_biserial = float(2 * mw.statistic / (len(a) * len(b)) - 1)
+    rank_biserial = float(1 - 2 * mw.statistic / (len(a) * len(b)))
     return {
         "n_a": int(len(a)),
         "n_b": int(len(b)),
