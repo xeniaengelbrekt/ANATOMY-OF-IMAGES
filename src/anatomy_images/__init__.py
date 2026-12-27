@@ -1,3 +1,3 @@
 """ANATOMY OF IMAGES: research and learning tools for image structure."""
 
-__version__ = "0.5.0"
+__version__ = "0.6.0"
