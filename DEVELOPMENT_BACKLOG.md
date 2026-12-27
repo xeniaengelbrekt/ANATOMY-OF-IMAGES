@@ -20,7 +20,7 @@
 - [x] Deploy public preview to Streamlit Community Cloud.
 
 ## Next — preview QA
-- [x] Complete CI for preview 0.3.0: 39 tests passed; Python syntax validation succeeded. CI for 0.4.0 and four additional numerical reference tests is pending.
+- [x] Complete CI for preview 0.4.0: 43 tests passed; Python syntax validation and metric-passport navigation succeeded.
 - [ ] Manually test on desktop and mobile browsers.
 - [ ] Test file upload, unsupported/corrupt files, batch limits and exact duplicates.
 - [ ] Test metric passport page, per-image passport links, group comparisons, transformation controls and downloads.
