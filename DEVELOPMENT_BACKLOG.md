@@ -19,7 +19,7 @@
 - [x] Deploy public preview to Streamlit Community Cloud.
 
 ## Next — preview QA
-- [ ] Complete CI for preview 0.3.0.
+- [x] Complete CI for preview 0.3.0: 39 tests passed; Python syntax validation succeeded.
 - [ ] Manually test on desktop and mobile browsers.
 - [ ] Test file upload, unsupported/corrupt files, batch limits and exact duplicates.
 - [ ] Test metric passport page, per-image passport links, group comparisons, transformation controls and downloads.
@@ -28,7 +28,7 @@
 
 ## P0 — before treating metrics as research-grade
 - [ ] Implement and validate an explicit ICC colour-management policy.
-- [ ] Compare every included metric with primary literature and trusted reference implementations.
+- [ ] Compare every included metric with primary literature and trusted reference implementations; source-level formula checks are documented, full reference parity remains open.
 - [ ] Add independent numeric reference fixtures for every family (beyond current synthetic invariants).
 - [ ] Expand sensitivity tests for resolution, aspect ratio, compression, colour modes/profiles, resizing and noise.
 - [ ] Review duplicate detection and input-file edge cases on a larger fixture corpus.
