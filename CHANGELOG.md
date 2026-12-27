@@ -9,7 +9,8 @@
 - Untagged RGB-like files are explicitly assumed to be sRGB; unprofiled CMYK is rejected instead of receiving an undocumented guessed conversion.
 - Per-image profile provenance (profile name, source colour space and SHA-256) is retained in the session, feature CSV and reproducibility manifest.
 - Transparent images are composited on white in linear-light sRGB after colour-profile conversion.
-- Added regression tests for tagged sRGB, untagged RGB assumptions, malformed ICC profiles, unprofiled CMYK and alpha compositing.
+- Added regression tests for tagged sRGB, untagged RGB assumptions, malformed ICC profiles, unprofiled CMYK, profile/mode mismatches and both tagged and untagged alpha compositing.
+- Added LittleCMS version to the reproducibility manifest.
 
 Versions below distinguish the application release from changes to the feature-computation pipeline and metric-passport schema. A change to a calculation can make new outputs non-equivalent to results produced by an earlier pipeline version.
 
