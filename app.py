@@ -698,7 +698,7 @@ elif page == "Анализ чувствительности":
             "metric_passport_version": PASSPORT_VERSION,
             "summary": sensitivity_summary,
             "method_note": sensitivity_note,
-            "rows": sensitivity_df.replace({np.nan: None}).to_dict(orient="records"),
+            "rows": sensitivity_df.astype(object).where(pd.notna(sensitivity_df), None).to_dict(orient="records"),
         }
         st.download_button(
             "Скачать результаты (JSON)",
