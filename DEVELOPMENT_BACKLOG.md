@@ -1,6 +1,6 @@
 # ANATOMY OF IMAGES — development backlog
 
-## Completed for preview 0.5
+## Completed for preview 0.6
 - [x] Add Streamlit application entry point and deployment dependencies.
 - [x] Build domain-neutral image import without mandatory metadata.
 - [x] Add classical feature extraction, diagnostic maps and descriptive group comparison.
@@ -20,11 +20,11 @@
 - [x] Convert embedded RGB, CMYK and Gray ICC profiles to sRGB with LittleCMS perceptual intent; record profile name, colour space and SHA-256.
 - [x] Declare sRGB assumption for untagged RGB-like files and reject unprofiled CMYK rather than guessing.
 - [x] Composite transparency over white in linear-light sRGB after profile conversion.
-- [x] Add regression tests for ICC conversion, malformed profiles, untagged CMYK and alpha compositing.
+- [x] Add regression tests for ICC conversion, malformed profiles, untagged CMYK and alpha compositing.\n- [x] Add a synthetic validation module and UI page with five deterministic examples and ten expected-value checks.\n- [x] Export the synthetic validation protocol as CSV and JSON.
 - [x] Deploy public preview to Streamlit Community Cloud.
 
 ## Next — preview QA
-- [x] Complete CI for preview 0.4.0: 43 tests passed; Python syntax validation and metric-passport navigation succeeded. CI for preview 0.5.0 is in progress.
+- [x] Complete CI for preview 0.5.0: 51 tests passed, with one legacy Matplotlib warning. CI for preview 0.6.0 and the synthetic validation page is in progress.
 - [ ] Manually test on desktop and mobile browsers.
 - [ ] Test file upload, unsupported/corrupt files, batch limits and exact duplicates.
 - [ ] Test metric passport page, per-image passport links, group comparisons, transformation controls and downloads.
