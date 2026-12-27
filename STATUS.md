@@ -48,19 +48,17 @@
 
 ## Verification performed
 
-The 0.4.0 code snapshot passed **43 tests, 1 warning**. Preview 0.5.0 adds ICC conversion and alpha-compositing regression tests; its CI result is pending.
-
-**Verified implementation snapshot:** `a7bb385e88c82223d4fa8a56f890c4c6e7ec570f`.
+**Verified HEAD commit:** `a07a63ae16cb5c1bd087d293f26a70dbc4757d5e`.
 
 GitHub Actions Tests workflow:
 - Dependency installation: successful.
-- pytest -q: **43 passed, 1 warning**.
+- pytest -q: **55 passed; no warnings**.
 - Python syntax check for app.py and the new package: successful.
-- Streamlit AppTest startup and metric-passport page navigation: successful.
-- Independent synthetic numeric checks: entropy, Hasler–Süsstrunk colourfulness, GLCM texture properties and mirror-difference values passed.
+- Streamlit AppTest startup, metric-passport page navigation and synthetic-validation page navigation: successful.
+- ICC profile conversion, transparency handling, profile/mode mismatch rejection, and synthetic numeric checks: passed.
 
-The warning comes from a legacy Matplotlib call in the retained prototype; it does not fail the new app's tests.
-  
+The previous Matplotlib FutureWarning in the legacy reporting module was also removed by converting plotted pandas Series to NumPy arrays before calling Matplotlib.
+
 ## Limitations of preview 0.6
 
 - Images and results live only in the current Streamlit session; there are no accounts, database, permanent storage or project synchronization.
