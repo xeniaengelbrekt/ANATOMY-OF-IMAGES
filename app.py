@@ -19,6 +19,7 @@ from anatomy_images.engine import (
     transform_image,
 )
 from anatomy_images.presets import METRIC_EXPLANATIONS, PRESETS, metric_family
+from anatomy_images.quality import audit_corpus
 
 st.set_page_config(
     page_title="ANATOMY OF IMAGES",
@@ -295,6 +296,74 @@ elif page == "Анализ корпуса":
             st.download_button("Скачать таблицу признаков (CSV)", df.to_csv(index=False).encode("utf-8-sig"), file_name="anatomy_of_images_features.csv", mime="text/csv")
         else:
             st.warning("Выберите хотя бы одну группу показателей.")
+        st.subheader("Технический аудит корпуса")
+        st.caption("Проверки помогают заметить особенности выборки до интерпретации метрик. Они не исключают изображения автоматически и не являются универсальными критериями качества.")
+        audit_controls = st.columns(3)
+        with audit_controls[0]:
+            min_short_side = st.slider(
+                "Минимальная короткая сторона, px",
+                min_value=64, max_value=1024, value=256, step=32,
+                help="Порог для предварительной отметки изображений небольшого разрешения. Это не универсальный стандарт пригодности.",
+            )
+        with audit_controls[1]:
+            ratio_bounds = st.slider(
+                "Диапазон соотношения сторон",
+                min_value=0.2, max_value=5.0, value=(0.5, 2.0), step=0.05,
+                help="Изображения за пределами диапазона будут отмечены для визуальной проверки, но не удалены.",
+            )
+        with audit_controls[2]:
+            dhash_threshold = st.slider(
+                "Порог кандидатов dHash",
+                min_value=0, max_value=16, value=4, step=1,
+                help="Максимальное число различающихся битов 64-битного difference hash. Совпадение — только кандидат на сходство, не подтверждение дубликата.",
+            )
+        audit = audit_corpus(
+            records,
+            min_short_side=int(min_short_side),
+            aspect_ratio_min=float(ratio_bounds[0]),
+            aspect_ratio_max=float(ratio_bounds[1]),
+            dhash_max_distance=int(dhash_threshold),
+        )
+        audit_summary = audit["summary"]
+        q1, q2, q3, q4 = st.columns(4)
+        q1.metric("Точные дубликаты", audit_summary["exact_duplicate_images"])
+        q2.metric("Небольшое разрешение", audit_summary["low_resolution_candidates"])
+        q3.metric("Необычные пропорции", audit_summary["aspect_ratio_candidates"])
+        q4.metric("Пары-кандидаты dHash", audit_summary["near_duplicate_candidates"])
+        audit_df = pd.DataFrame(audit["items"])
+        flagged_df = audit_df[audit_df["review_notes"].fillna("").ne("")]
+        if flagged_df.empty:
+            st.success("По выбранным порогам отдельных замечаний к разрешению, пропорциям и точным дубликатам не найдено.")
+        else:
+            st.markdown("**Изображения для ручной проверки**")
+            st.dataframe(
+                flagged_df[["image_id", "filename", "group", "width_original", "height_original", "short_side_px", "aspect_ratio", "review_notes"]],
+                use_container_width=True,
+                hide_index=True,
+            )
+        st.download_button(
+            "Скачать технический аудит (CSV)",
+            audit_df.to_csv(index=False).encode("utf-8-sig"),
+            file_name="anatomy_of_images_corpus_audit.csv",
+            mime="text/csv",
+        )
+        if audit["near_duplicate_candidates"]:
+            st.markdown("**Возможные визуально близкие пары**")
+            st.dataframe(pd.DataFrame(audit["near_duplicate_candidates"]), use_container_width=True, hide_index=True)
+            st.caption("difference hash сравнивает упрощённые структуры яркости. Он может пропускать сходные изображения и отмечать несвязанные изображения; просмотрите пары вручную.")
+        elif audit_summary["near_duplicate_scan_skipped"]:
+            st.info("Автоматический поиск пар dHash пропущен: в корпусе больше 500 изображений. Это ограничение защищает интерфейс от слишком дорогого попарного перебора.")
+        settings = audit_summary["max_side_settings"]
+        if len(settings) > 1:
+            st.warning(
+                "В одной сессии использованы разные настройки максимальной стороны для предобработки: "
+                + ", ".join(str(value) for value in settings)
+                + ". Проверьте столбцы исходного и обработанного размера перед объединением результатов."
+            )
+        if audit_summary["resized_images"]:
+            st.caption(f"Изображений, уменьшенных перед расчётом: {audit_summary['resized_images']} из {audit_summary['n_images']}.")
+        st.info("Все пороги — настраиваемые ориентиры для скрининга. Необычная пропорция или небольшая сторона не означают, что изображение нужно исключить: решение зависит от исследовательского вопроса и протокола выборки.")
+
         st.subheader("Сводка корпуса")
         n1, n2, n3 = st.columns(3)
         n1.metric("Изображений", len(df))
