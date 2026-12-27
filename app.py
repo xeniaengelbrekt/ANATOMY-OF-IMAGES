@@ -1,0 +1,418 @@
+from __future__ import annotations
+
+import json
+from datetime import datetime, timezone
+from io import BytesIO
+from typing import Any
+
+import numpy as np
+import pandas as pd
+import streamlit as st
+from PIL import Image
+
+from anatomy_images import __version__
+from anatomy_images.engine import (
+    DEFAULT_MAX_SIDE,
+    analyze_image_bytes,
+    analyze_pil_image,
+    diagnostic_maps,
+    transform_image,
+)
+from anatomy_images.presets import METRIC_EXPLANATIONS, PRESETS, metric_family
+
+st.set_page_config(
+    page_title="ANATOMY OF IMAGES",
+    page_icon="◫",
+    layout="wide",
+    initial_sidebar_state="expanded",
+)
+
+st.markdown(
+    """
+    <style>
+      html, body, [class*="css"] { font-family: 'Aptos', 'Segoe UI', sans-serif; }
+      .block-container { padding-top: 2rem; padding-bottom: 4rem; max-width: 1440px; }
+      h1, h2, h3 { letter-spacing: -0.035em; }
+      .brand-kicker { font-family: 'Consolas', monospace; font-size: .72rem; letter-spacing: .16em; text-transform: uppercase; opacity: .7; }
+      .hero-title { font-size: clamp(2.4rem, 5vw, 4.5rem); font-weight: 800; line-height: .98; letter-spacing: -.065em; margin: .35rem 0 1rem 0; }
+      .hero-copy { font-size: 1.05rem; max-width: 760px; line-height: 1.7; opacity: .82; }
+      .quiet-card { border: 1px solid rgba(128,128,128,.25); border-radius: 14px; padding: 1rem 1.15rem; min-height: 130px; }
+      .metric-note { font-size: .88rem; line-height: 1.55; opacity: .78; }
+      .mono { font-family: 'Consolas', monospace; }
+      div[data-testid="stMetric"] { border: 1px solid rgba(128,128,128,.2); padding: 12px 14px; border-radius: 12px; }
+      .footer-note { font-size: .78rem; opacity: .62; border-top: 1px solid rgba(128,128,128,.2); padding-top: 1rem; margin-top: 2.5rem; }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+if "records" not in st.session_state:
+    st.session_state.records = []
+if "last_import_summary" not in st.session_state:
+    st.session_state.last_import_summary = None
+
+
+def current_records() -> list[dict[str, Any]]:
+    return list(st.session_state.records)
+
+
+def records_frame(records: list[dict[str, Any]] | None = None) -> pd.DataFrame:
+    rows = []
+    for record in records if records is not None else current_records():
+        row = {
+            "image_id": record["image_id"],
+            "filename": record["filename"],
+            "group": record["group"],
+            "sha256": record["sha256"],
+            "duplicate_of": record.get("duplicate_of", ""),
+        }
+        row.update(record["features"])
+        rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def numeric_feature_columns(df: pd.DataFrame) -> list[str]:
+    excluded = {"image_id", "filename", "group", "sha256", "duplicate_of", "difference_hash"}
+    return [c for c in df.columns if c not in excluded and pd.api.types.is_numeric_dtype(df[c])]
+
+
+def family_for_columns(columns: list[str]) -> dict[str, list[str]]:
+    result: dict[str, list[str]] = {}
+    for column in columns:
+        result.setdefault(metric_family(column), []).append(column)
+    return result
+
+
+def metric_label(key: str) -> str:
+    if key in METRIC_EXPLANATIONS:
+        return METRIC_EXPLANATIONS[key][0]
+    return key.replace("_", " ").capitalize()
+
+
+def metric_description(key: str) -> str:
+    if key in METRIC_EXPLANATIONS:
+        return METRIC_EXPLANATIONS[key][1]
+    family = metric_family(key)
+    generic = {
+        "Геометрия": "Технические размеры исходного изображения или его соотношение сторон.",
+        "Цвет": "Описательная статистика каналов и цветовых характеристик в выбранном цветовом представлении.",
+        "Распределение яркости": "Статистическое описание распределения интенсивности пикселей; не субъективная оценка светлоты.",
+        "Текстура": "Показатель матрицы совместной встречаемости уровней серого; зависит от параметров расчёта.",
+        "Границы и детализация": "Алгоритмическое описание границ или отклика фильтра; не показатель внимания.",
+        "Пространственная организация": "Сводное описание распределения характеристик по фиксированным областям изображения.",
+    }
+    return generic.get(family, "Числовой дескриптор изображения. См. методологические ограничения в документации.")
+
+
+def show_empty_state() -> None:
+    st.info("Пока нет загруженных изображений. Перейдите в раздел **Загрузить изображения**, чтобы начать.")
+
+
+def render_header(section: str, subtitle: str) -> None:
+    st.markdown(f'<div class="brand-kicker">ANATOMY OF IMAGES / {section}</div>', unsafe_allow_html=True)
+    st.title(section)
+    st.caption(subtitle)
+
+
+with st.sidebar:
+    st.markdown('<div class="brand-kicker">Research · Learning · Image analysis</div>', unsafe_allow_html=True)
+    st.markdown("## ANATOMY<br>OF IMAGES", unsafe_allow_html=True)
+    st.caption("Исследуй. Измеряй. Понимай.")
+    page = st.radio(
+        "Навигация",
+        ["Главная", "Загрузить изображения", "Изучить изображение", "Анализ корпуса", "Сравнить группы", "Эксперимент", "Учебная лаборатория", "Пресеты", "Экспорт и отчёт"],
+        label_visibility="collapsed",
+    )
+    st.divider()
+    st.markdown("**В проекте**")
+    st.metric("Изображений", len(current_records()))
+    if current_records():
+        st.caption(f"Групп: {records_frame()['group'].nunique()}")
+    st.caption(f"Версия интерфейса {__version__}")
+
+
+if page == "Главная":
+    st.markdown('<div class="brand-kicker">A visual research & learning environment</div>', unsafe_allow_html=True)
+    st.markdown('<div class="hero-title">ANATOMY<br>OF IMAGES</div>', unsafe_allow_html=True)
+    st.markdown(
+        '<div class="hero-copy">Изучайте, из чего состоят цифровые изображения. Исследуйте цвет, яркость, текстуру, границы и пространственную организацию с помощью интерпретируемых методов анализа изображений.</div>',
+        unsafe_allow_html=True,
+    )
+    st.write("")
+    c1, c2, c3 = st.columns(3)
+    with c1:
+        st.markdown('<div class="quiet-card"><div class="brand-kicker">01 / EXPLORE</div><h3>Изучать</h3><p>Разбирать отдельное изображение на измеримые характеристики и смотреть диагностические карты.</p></div>', unsafe_allow_html=True)
+    with c2:
+        st.markdown('<div class="quiet-card"><div class="brand-kicker">02 / ANALYZE</div><h3>Анализировать</h3><p>Обрабатывать наборы изображений, описывать распределения и сравнивать пользовательские группы.</p></div>', unsafe_allow_html=True)
+    with c3:
+        st.markdown('<div class="quiet-card"><div class="brand-kicker">03 / EXPERIMENT</div><h3>Экспериментировать</h3><p>Менять яркость, контраст, насыщенность и размытие, наблюдая за изменением показателей.</p></div>', unsafe_allow_html=True)
+    st.write("")
+    st.subheader("Как начать")
+    st.markdown("1. Загрузите одно или несколько изображений. Метаданные не обязательны.\n2. При необходимости присвойте изображениям пользовательские группы.\n3. Выберите пресет или изучите все доступные показатели.\n4. Посмотрите результаты и скачайте таблицу с параметрами анализа.")
+    st.info("Научный принцип: программа описывает свойства цифрового файла. Она не определяет, красивое ли изображение, что оно означает и какие психологические реакции вызывает.")
+    if current_records():
+        df = records_frame()
+        st.subheader("Текущий проект")
+        a, b, c = st.columns(3)
+        a.metric("Изображений", len(df))
+        b.metric("Пользовательских групп", df["group"].nunique())
+        c.metric("Точных дубликатов", int(df["duplicate_of"].fillna("").astype(str).ne("").sum()))
+        st.dataframe(df[["image_id", "filename", "group", "duplicate_of"]], use_container_width=True, hide_index=True)
+
+
+elif page == "Загрузить изображения":
+    render_header("Загрузить изображения", "Добавьте изображения в текущую сессию. Заполнять метаданные заранее не нужно.")
+    st.markdown("Поддерживаются JPG, JPEG, PNG, WEBP, TIFF и BMP. Для этой демонстрационной версии ограничение — 20 МБ на файл и 40 млн пикселей после декодирования.")
+    uploads = st.file_uploader(
+        "Выберите изображения",
+        type=["jpg", "jpeg", "png", "webp", "tif", "tiff", "bmp"],
+        accept_multiple_files=True,
+        key="image_uploads",
+    )
+    group_label = st.text_input("Группа (необязательно)", placeholder="Например: фотографии природы, рекламные макеты, Dreamcore")
+    max_side = st.select_slider("Максимальная сторона для расчёта", options=[600, 800, 1000, 1200, 1600], value=DEFAULT_MAX_SIDE, help="Большие изображения пропорционально уменьшаются перед расчётом. Исходный размер сохраняется в метаданных.")
+    if st.button("Добавить и проанализировать", type="primary", disabled=not uploads):
+        added, errors, skipped_size = 0, [], 0
+        existing_hashes = {r["sha256"]: r["image_id"] for r in current_records()}
+        counters: dict[str, int] = {}
+        for upload in uploads:
+            raw = upload.getvalue()
+            if len(raw) > 20 * 1024 * 1024:
+                skipped_size += 1
+                errors.append(f"{upload.name}: файл больше 20 МБ")
+                continue
+            try:
+                result = analyze_image_bytes(raw, max_side=int(max_side))
+                digest = result["sha256"]
+                base_id = f"IMG_{digest[:10].upper()}"
+                counters[base_id] = counters.get(base_id, 0) + 1
+                image_id = base_id if counters[base_id] == 1 and base_id not in {r["image_id"] for r in current_records()} else f"{base_id}_{counters[base_id]:02d}"
+                duplicate_of = existing_hashes.get(digest, "")
+                if not duplicate_of:
+                    existing_hashes[digest] = image_id
+                preview_buffer = BytesIO()
+                result["preview"].save(preview_buffer, format="PNG")
+                record = {
+                    "image_id": image_id,
+                    "filename": upload.name,
+                    "group": group_label.strip() or "Без группы",
+                    "sha256": digest,
+                    "duplicate_of": duplicate_of,
+                    "features": result["features"],
+                    "rgb": result["rgb"],
+                    "preview_png": preview_buffer.getvalue(),
+                    "raw_bytes": raw,
+                    "original_size": result["original_size"],
+                    "processed_size": result["processed_size"],
+                    "max_side": int(max_side),
+                }
+                st.session_state.records.append(record)
+                added += 1
+            except Exception as exc:
+                errors.append(f"{upload.name}: {type(exc).__name__}: {exc}")
+        st.session_state.last_import_summary = {"added": added, "errors": errors, "skipped_size": skipped_size}
+    summary = st.session_state.last_import_summary
+    if summary:
+        if summary["added"]:
+            st.success(f"Добавлено изображений: {summary['added']}")
+        if summary["errors"]:
+            st.warning("Некоторые файлы не обработаны:\n\n" + "\n".join(f"- {x}" for x in summary["errors"]))
+    if current_records():
+        st.subheader("Содержимое текущей сессии")
+        df = records_frame()
+        st.dataframe(df[["image_id", "filename", "group", "duplicate_of", "width_original", "height_original"]], use_container_width=True, hide_index=True)
+        if st.button("Очистить текущий проект"):
+            st.session_state.records = []
+            st.session_state.last_import_summary = None
+            st.rerun()
+    st.caption("Изображения хранятся только в оперативной памяти текущей сессии приложения. Постоянного хранилища и аккаунтов в этой версии нет. Не загружайте конфиденциальные или чувствительные изображения в публичную демонстрацию.")
+
+
+elif page == "Изучить изображение":
+    render_header("Изучить изображение", "Откройте изображение и рассмотрите его формальные характеристики по отдельности.")
+    records = current_records()
+    if not records:
+        show_empty_state()
+    else:
+        labels = {f"{r['image_id']} · {r['filename']}": r for r in records}
+        choice = st.selectbox("Изображение", list(labels))
+        record = labels[choice]
+        left, right = st.columns([1.05, 1])
+        with left:
+            st.image(record["preview_png"], use_container_width=True)
+            st.caption(f"Исходный размер: {record['original_size'][0]} × {record['original_size'][1]} px · после подготовки: {record['processed_size'][0]} × {record['processed_size'][1]} px")
+        with right:
+            st.markdown(f"**ID:** {record['image_id']}")
+            st.markdown(f"**Группа:** {record['group']}")
+            st.markdown(f"**SHA-256:** {record['sha256'][:24]}…")
+            for k, v in [("aspect_ratio", record["features"].get("aspect_ratio")), ("gray_entropy", record["features"].get("gray_entropy")), ("edge_density_canny", record["features"].get("edge_density_canny")), ("laplacian_variance", record["features"].get("laplacian_variance"))]:
+                if v is not None and np.isfinite(v):
+                    st.metric(metric_label(k), f"{v:.4f}")
+        st.subheader("Диагностические карты")
+        maps = diagnostic_maps(record["rgb"])
+        cols = st.columns(3)
+        for col, (title, arr) in zip(cols, maps.items()):
+            with col:
+                st.image(arr, caption=title, clamp=True, use_container_width=True)
+        st.subheader("Показатели по группам")
+        df = pd.DataFrame([record["features"]])
+        grouped = family_for_columns(numeric_feature_columns(df))
+        tabs = st.tabs(list(grouped))
+        for tab, (family, columns) in zip(tabs, grouped.items()):
+            with tab:
+                for key in columns:
+                    value = record["features"].get(key)
+                    if value is None or not np.isfinite(value):
+                        continue
+                    title, desc = METRIC_EXPLANATIONS.get(key, (metric_label(key), metric_description(key)))
+                    with st.expander(f"{title} · {value:.5g}"):
+                        st.write(desc)
+                        st.caption(f"Техническое имя показателя: {key}")
+
+
+elif page == "Анализ корпуса":
+    render_header("Анализ корпуса", "Обработайте все загруженные изображения и выберите прозрачную конфигурацию показателей.")
+    records = current_records()
+    if not records:
+        show_empty_state()
+    else:
+        df = records_frame()
+        preset_name = st.selectbox("Профиль анализа", list(PRESETS), index=0)
+        preset = PRESETS[preset_name]
+        st.write(preset["purpose"])
+        st.caption(preset["note"])
+        groups = family_for_columns(numeric_feature_columns(df))
+        available_families = list(groups)
+        default_families = [x for x in preset["families"] if x in available_families]
+        chosen_families = st.multiselect("Группы показателей", available_families, default=default_families)
+        chosen_metrics = [m for family in chosen_families for m in groups[family]]
+        if chosen_metrics:
+            display_cols = ["image_id", "filename", "group"] + chosen_metrics
+            st.dataframe(df[display_cols], use_container_width=True, hide_index=True)
+            st.download_button("Скачать таблицу признаков (CSV)", df.to_csv(index=False).encode("utf-8-sig"), file_name="anatomy_of_images_features.csv", mime="text/csv")
+        else:
+            st.warning("Выберите хотя бы одну группу показателей.")
+        st.subheader("Сводка корпуса")
+        n1, n2, n3 = st.columns(3)
+        n1.metric("Изображений", len(df))
+        n2.metric("Групп", df["group"].nunique())
+        n3.metric("Точных повторов", int(df["duplicate_of"].fillna("").astype(str).ne("").sum()))
+        st.caption("Все изображения обрабатываются одинаковым вычислительным ядром. Пресет только выбирает набор уже определённых показателей и не меняет смысл их интерпретации.")
+
+
+elif page == "Сравнить группы":
+    render_header("Сравнить группы", "Сравните распределения выбранного показателя между группами, назначенными вами при импорте.")
+    records = current_records()
+    if not records:
+        show_empty_state()
+    else:
+        df = records_frame()
+        group_counts = df["group"].value_counts()
+        st.dataframe(group_counts.rename("Количество изображений").rename_axis("Группа").reset_index(), use_container_width=True, hide_index=True)
+        if df["group"].nunique() < 2:
+            st.info("Для сравнения добавьте изображения ещё хотя бы одной группы. При загрузке укажите новое название группы.")
+        else:
+            metric = st.selectbox("Показатель для сравнения", numeric_feature_columns(df), format_func=metric_label)
+            summary = df.groupby("group", dropna=False)[metric].agg(["count", "mean", "median", "std"]).reset_index()
+            st.dataframe(summary, use_container_width=True, hide_index=True)
+            st.bar_chart(summary.set_index("group")[["mean"]])
+            st.caption(f"Показатель: {metric_label(metric)}")
+            title, desc = METRIC_EXPLANATIONS.get(metric, (metric_label(metric), metric_description(metric)))
+            st.markdown(f"**Что измеряется:** {desc}")
+            st.warning("Это описательное сравнение наблюдаемых файлов. Различия не доказывают причинный эффект, культурную принадлежность или психологическую реакцию. Учитывайте способ отбора изображений, размеры групп, дубликаты и смешивающие факторы.")
+
+
+elif page == "Эксперимент":
+    render_header("Эксперимент", "Измените несколько свойств копии изображения и посмотрите, как меняются измеряемые показатели.")
+    records = current_records()
+    if not records:
+        show_empty_state()
+    else:
+        labels = {f"{r['image_id']} · {r['filename']}": r for r in records}
+        record = labels[st.selectbox("Исходное изображение", list(labels))]
+        original = Image.open(BytesIO(record["preview_png"])).convert("RGB")
+        a, b = st.columns(2)
+        with a:
+            brightness = st.slider("Яркость", 0.3, 1.8, 1.0, 0.05)
+            contrast = st.slider("Контраст", 0.3, 1.8, 1.0, 0.05)
+        with b:
+            saturation = st.slider("Насыщенность", 0.0, 2.0, 1.0, 0.05)
+            blur = st.slider("Радиус размытия", 0.0, 5.0, 0.0, 0.25)
+        transformed = transform_image(original, brightness, contrast, saturation, blur)
+        c1, c2 = st.columns(2)
+        c1.image(original, caption="Исходное изображение", use_container_width=True)
+        c2.image(transformed, caption="Преобразованная копия", use_container_width=True)
+        before = record["features"]
+        after = analyze_pil_image(transformed, record["original_size"])
+        key_options = [k for k in numeric_feature_columns(pd.DataFrame([before])) if k in after and np.isfinite(before.get(k, np.nan)) and np.isfinite(after.get(k, np.nan))]
+        selected = st.multiselect("Показатели для просмотра", key_options, default=[k for k in ["rgb_mean", "gray_entropy", "edge_density_canny", "laplacian_variance"] if k in key_options])
+        if selected:
+            change_rows = []
+            for key in selected:
+                old, new = float(before[key]), float(after[key])
+                change_rows.append({"Показатель": metric_label(key), "Исходное": old, "После преобразования": new, "Изменение": new - old})
+            st.dataframe(pd.DataFrame(change_rows), use_container_width=True, hide_index=True)
+        st.caption("Все преобразования применяются к копии. Исходный загруженный файл в проекте не перезаписывается. Этот режим демонстрирует чувствительность показателей к изменениям изображения, но не оценивает психологический эффект преобразования.")
+
+
+elif page == "Учебная лаборатория":
+    render_header("Учебная лаборатория", "Короткие объяснения того, какие свойства изображения можно измерять и где заканчивается интерпретация.")
+    topics = [
+        ("Цвет и цветовые модели", "RGB описывает цифровое представление цветовых каналов. HSV разделяет оттенок, насыщенность и значение яркости, но не является перцептивно равномерной моделью. CIELAB может быть полезен для перцептивно мотивированных цветовых расстояний; в текущей демо-версии основные цветовые статистики рассчитываются в RGB/HSV.", "Средние значения каналов описывают распределение чисел, а не гармоничность палитры или привлекательность."),
+        ("Яркость и энтропия", "Гистограмма яркости показывает, как часто встречаются разные уровни интенсивности. Энтропия Шеннона суммирует неопределённость этого распределения при фиксированном квантовании.", "Энтропия пиксельной гистограммы не учитывает пространственное расположение пикселей и не равна субъективной сложности."),
+        ("Текстура и GLCM", "Матрица совместной встречаемости уровней серого (GLCM) описывает, как часто пары уровней серого встречаются на заданном расстоянии и под заданным углом. Из неё можно получить контраст, однородность и другие показатели.", "Результат зависит от расстояния, углов, числа уровней серого, масштаба и предобработки."),
+        ("Границы и детализация", "Детектор Canny выделяет локальные границы по градиентам яркости. Плотность границ — доля пикселей, классифицированных как границы.", "Граница не обязательно соответствует объекту, а плотность границ не является картой внимания или визуальной значимости."),
+        ("Пространственная организация", "Сетка делит изображение на области и позволяет сравнивать среднюю яркость, локальный контраст или плотность границ между ними.", "Сеточные показатели зависят от кадрирования, пропорций и выбранного размера сетки; это не универсальная модель композиции."),
+        ("Техническая резкость", "Дисперсия лапласиана описывает вариативность отклика второго производного фильтра и может реагировать на размытие и высокочастотные детали.", "Показатель зависит от содержания, шума и масштаба. Он не является калиброванной оценкой качества фотографии."),
+    ]
+    for title, body, limit in topics:
+        with st.expander(title, expanded=False):
+            st.write(body)
+            st.info("Ограничение интерпретации: " + limit)
+    st.subheader("Принцип работы")
+    st.markdown("**Наблюдаемое свойство → операциональное определение → алгоритм → числовой результат → ограничения интерпретации.**")
+    st.caption("Учебные заметки — краткие вводные объяснения. Перед научной публикацией сверяйте точные формулы и параметры с паспортами показателей и первоисточниками.")
+
+
+elif page == "Пресеты":
+    render_header("Пресеты", "Готовые стартовые конфигурации для разных задач. Пресет можно проверить и изменить перед анализом.")
+    for name, preset in PRESETS.items():
+        with st.expander(name):
+            st.write(preset["purpose"])
+            st.markdown("**Рекомендуемые группы показателей:** " + ", ".join(preset["families"]))
+            st.caption(preset["note"])
+    st.warning("Пресеты — удобные конфигурации, а не утверждённые профессиональные стандарты. Их состав требует методологического обоснования под конкретную задачу и тип материала.")
+
+
+elif page == "Экспорт и отчёт":
+    render_header("Экспорт и отчёт", "Скачайте результаты и конфигурацию текущей сессии.")
+    records = current_records()
+    if not records:
+        show_empty_state()
+    else:
+        df = records_frame()
+        st.metric("Записей в текущем корпусе", len(df))
+        csv_bytes = df.to_csv(index=False).encode("utf-8-sig")
+        st.download_button("Скачать все признаки (CSV)", csv_bytes, "anatomy_of_images_features.csv", "text/csv", type="primary")
+        manifest = {
+            "application": "ANATOMY OF IMAGES",
+            "application_version": __version__,
+            "created_utc": datetime.now(timezone.utc).isoformat(),
+            "analysis_method": "classical image-processing features; no neural networks or semantic classification",
+            "n_images": len(records),
+            "groups": sorted({r["group"] for r in records}),
+            "images": [
+                {"image_id": r["image_id"], "filename": r["filename"], "group": r["group"], "sha256": r["sha256"], "duplicate_of": r.get("duplicate_of", ""), "original_size": list(r["original_size"]), "processed_size": list(r["processed_size"]), "max_side": r["max_side"]}
+                for r in records
+            ],
+            "preprocessing": {"orientation": "EXIF orientation applied", "transparency": "composited on white", "resize": "proportional LANCZOS when longest side exceeds max_side", "colour": "Pillow RGB conversion"},
+            "interpretation_warning": "Computed values describe digital image files. They do not measure beauty, emotion, attention, preference, or psychological response.",
+        }
+        st.download_button("Скачать манифест воспроизводимости (JSON)", json.dumps(manifest, ensure_ascii=False, indent=2).encode("utf-8"), "anatomy_of_images_manifest.json", "application/json")
+        st.subheader("Предупреждения перед использованием результатов")
+        st.markdown("- Проверьте происхождение и состав выборки.\n- Просмотрите точные и потенциальные дубликаты.\n- Не интерпретируйте описательные различия как причинные эффекты.\n- Сохраняйте версию приложения и параметры предобработки.\n- Не смешивайте показатели разных шкал без обоснования и стандартизации.")
+
+st.markdown(
+    '<div class="footer-note">ANATOMY OF IMAGES · Preview 0.1 · Классические методы анализа изображений. Файлы обрабатываются в памяти текущей сессии и не сохраняются приложением в постоянное хранилище.</div>',
+    unsafe_allow_html=True,
+)

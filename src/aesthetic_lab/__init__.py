@@ -1,2 +1,2 @@
-"""Aesthetic Lab: reproducible visual feature extraction."""
-__version__ = "0.5.0"
+"""Legacy command-line prototype retained for migration and comparison."""
+__version__ = "1.2.0"
