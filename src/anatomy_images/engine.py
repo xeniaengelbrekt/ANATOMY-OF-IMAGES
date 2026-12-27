@@ -74,15 +74,15 @@ def extract_features(rgb: np.ndarray, original_size: tuple[int, int]) -> dict[st
         feats[f"{channel}_mean"] = float(rgb[:, :, i].mean())
         feats[f"{channel}_std"] = float(rgb[:, :, i].std())
         feats[f"{channel}_entropy"] = _shannon(rgb[:, :, i])
-    hue = hsv[:, :, 0] * (2 * np.pi)
-    saturation = hsv[:, :, 1]
+    hue = hsv[:, :, 0].astype(np.float64) * (2.0 * np.pi)
+    saturation = hsv[:, :, 1].astype(np.float64)
     sin_sum = float((np.sin(hue) * saturation).sum())
     cos_sum = float((np.cos(hue) * saturation).sum())
     weight_sum = float(saturation.sum())
     resultant_length = float(np.hypot(sin_sum, cos_sum))
     if weight_sum > 0:
-        # A direction is undefined when the weighted resultant vector vanishes.
-        if resultant_length > weight_sum * 1e-12:
+        # A direction is treated as undefined when its relative resultant length is <= 1e-6.
+        if resultant_length > weight_sum * 1e-6:
             feats["hue_circular_mean"] = float((np.arctan2(sin_sum, cos_sum) / (2 * np.pi)) % 1.0)
         else:
             feats["hue_circular_mean"] = float("nan")
