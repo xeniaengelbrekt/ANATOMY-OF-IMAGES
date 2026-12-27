@@ -1,6 +1,6 @@
 # ANATOMY OF IMAGES — development backlog
 
-## Completed for preview 0.2
+## Completed for preview 0.3
 - [x] Add Streamlit application entry point and deployment dependencies.
 - [x] Build domain-neutral image import without mandatory metadata.
 - [x] Add classical feature extraction, diagnostic maps and descriptive group comparison.
@@ -12,12 +12,14 @@
 - [x] Add versioned metric passport registry and UI page, linked to every engine feature output.
 - [x] Record metric-pipeline, passport-schema, and runtime library versions in the JSON manifest.
 - [x] Preserve aspect ratio in multiscale edge-density calculations.
+- [x] Preserve aspect ratio when downsampling for local-contrast maps; avoid upscaling small images.
+- [x] Bump application and feature pipeline to 0.3.0 after calculation changes.
 - [x] Mark circular mean hue undefined when its weighted resultant direction vanishes.
 - [x] Add synthetic-image invariants and aspect-ratio resize tests.
 - [x] Deploy public preview to Streamlit Community Cloud.
 
 ## Next — preview QA
-- [ ] Complete CI for preview 0.2.0.
+- [ ] Complete CI for preview 0.3.0.
 - [ ] Manually test on desktop and mobile browsers.
 - [ ] Test file upload, unsupported/corrupt files, batch limits and exact duplicates.
 - [ ] Test metric passport page, per-image passport links, group comparisons, transformation controls and downloads.
