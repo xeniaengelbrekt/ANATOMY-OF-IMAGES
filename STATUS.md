@@ -24,7 +24,7 @@
 - ICC policy: embedded RGB/CMYK/Gray profiles are converted to sRGB with LittleCMS perceptual rendering intent; untagged RGB-like files are assumed sRGB; unprofiled CMYK is rejected.
 - Per-image colour metadata includes profile status, source profile name, source colour space and embedded profile SHA-256; included in JSON reproducibility manifest and feature CSV.
 - New Streamlit page **«Паспорта метрик»**; passports can also be opened from individual metric details.
-- JSON reproducibility manifest includes application, feature-pipeline and passport versions, plus runtime library versions and colour/grayscale preprocessing notes.
+- JSON reproducibility manifest includes application, feature-pipeline and passport versions, runtime library versions (including LittleCMS), and colour/grayscale preprocessing notes.
 - Passport registry export is available as JSON and flattened CSV from the **«Паспорта метрик»** page.
 - Per-image exploration and diagnostic maps for grayscale intensity, edges and local contrast.
 - User-defined group labels, descriptive group comparison and CSV export.
