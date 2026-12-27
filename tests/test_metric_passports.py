@@ -9,6 +9,7 @@ from anatomy_images.metric_passports import (
     PASSPORT_VERSION,
     METRIC_PASSPORTS,
     PASSPORT_BY_FEATURE,
+    REFERENCES,
 )
 
 
@@ -53,6 +54,7 @@ def test_each_passport_has_operational_definition_and_caveats():
         assert passport["sensitivities"]
         assert passport["interpretation_limits"]
         assert passport["validation_status"]
+        assert set(passport["references"]).issubset(REFERENCES)
 
 
 def test_aspect_preserving_resize_for_landscape_portrait_and_square():
