@@ -78,3 +78,10 @@ Versions below distinguish the application release from changes to the feature-c
 ## 0.1.0 — 2026-12-27
 
 - First public Streamlit preview with image import, classical descriptors, per-image exploration, descriptive group comparison, transformation experiments, starter presets, CSV/JSON export and educational explanations.
+
+
+## Unreleased — group comparison
+- Added a dedicated statistical helper module for two independent image-level groups.
+- Added Welch mean comparison with confidence interval and Hedges' g, Mann–Whitney rank/distribution test, and Holm correction across selected metrics.
+- Statistical tests remain opt-in and require explicit confirmation of independence; paired and clustered designs are not supported.
+- Added unit tests for test calculations, missing values, minimum sample sizes and multiplicity correction.
