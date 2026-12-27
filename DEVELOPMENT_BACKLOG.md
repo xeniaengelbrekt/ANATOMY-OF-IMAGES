@@ -20,14 +20,16 @@
 - [x] Convert embedded RGB, CMYK and Gray ICC profiles to sRGB with LittleCMS perceptual intent; record profile name, colour space and SHA-256.
 - [x] Declare sRGB assumption for untagged RGB-like files and reject unprofiled CMYK rather than guessing.
 - [x] Composite transparency over white in linear-light sRGB after profile conversion.
-- [x] Add regression tests for ICC conversion, malformed profiles, untagged CMYK and alpha compositing.\n- [x] Add a synthetic validation module and UI page with five deterministic examples and ten expected-value checks.\n- [x] Export the synthetic validation protocol as CSV and JSON.
+- [x] Add regression tests for ICC conversion, malformed profiles, untagged CMYK and alpha compositing.
+- [x] Add a synthetic validation module and UI page with five deterministic examples and ten expected-value checks.
+- [x] Export the synthetic validation protocol as CSV and JSON.
 - [x] Deploy public preview to Streamlit Community Cloud.
 - [x] Add reproducible synthetic sensitivity analysis for resize, JPEG compression, additive Gaussian noise and central crop.
 - [x] Add interactive sensitivity page with per-feature profile charts and CSV/JSON exports.
 
 ## Next — preview QA
 - [x] Complete CI for preview 0.6.0: 55 tests passed with no warnings; Python syntax and research-tool page navigation checks succeeded.
-- [ ] Complete CI for preview 0.7.0 sensitivity module and page.
+- [x] Complete CI for preview 0.7.0 sensitivity module and page: 62 tests passed without warnings; syntax and page navigation passed.
 - [ ] Manually test on desktop and mobile browsers.
 - [ ] Test file upload, unsupported/corrupt files, batch limits and exact duplicates.
 - [ ] Test metric passport page, per-image passport links, group comparisons, transformation controls and downloads.
