@@ -13,7 +13,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 import streamlit as st
-from PIL import Image
+from PIL import Image, features
 
 from anatomy_images import __version__
 from anatomy_images.engine import (
@@ -605,6 +605,7 @@ elif page == "Экспорт и отчёт":
                 "numpy": np.__version__,
                 "pandas": pd.__version__,
                 "pillow": PIL.__version__,
+                "littlecms": features.version_module("littlecms2") or "unavailable",
                 "scipy": scipy.__version__,
                 "scikit_image": skimage.__version__,
                 "streamlit": st.__version__,
