@@ -1,6 +1,6 @@
 # ANATOMY OF IMAGES — current status
 
-**Application version:** 0.5.0 preview  
+**Application version:** 0.6.0 preview  
 **Feature pipeline:** 0.5.0  
 **Metric passport schema:** 1.0.0  
 **Repository:** xeniaengelbrekt/ANATOMY-OF-IMAGES  
@@ -26,6 +26,7 @@
 - New Streamlit page **«Паспорта метрик»**; passports can also be opened from individual metric details.
 - JSON reproducibility manifest includes application, feature-pipeline and passport versions, runtime library versions (including LittleCMS), and colour/grayscale preprocessing notes.
 - Passport registry export is available as JSON and flattened CSV from the **«Паспорта метрик»** page.
+- Synthetic reference validation page **«Контрольные образцы»** generates five deterministic examples and checks ten numeric expectations; results can be exported to CSV/JSON.
 - Per-image exploration and diagnostic maps for grayscale intensity, edges and local contrast.
 - User-defined group labels, descriptive group comparison and CSV export.
 - Technical corpus audit: configurable screening for short-side resolution, aspect-ratio bounds, exact duplicates, dHash near-duplicate candidates and mixed resize settings; per-image review table and CSV export.
@@ -60,7 +61,7 @@ GitHub Actions Tests workflow:
 
 The warning comes from a legacy Matplotlib call in the retained prototype; it does not fail the new app's tests.
   
-## Limitations of preview 0.5
+## Limitations of preview 0.6
 
 - Images and results live only in the current Streamlit session; there are no accounts, database, permanent storage or project synchronization.
 - The user must download CSV and JSON outputs before the session ends.
