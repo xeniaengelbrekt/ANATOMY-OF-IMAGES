@@ -13,7 +13,7 @@ from typing import Any
 import numpy as np
 import pandas as pd
 import streamlit as st
-from PIL import Image, features
+from PIL import Image, ImageChops, ImageOps, features
 
 from anatomy_images import __version__
 from anatomy_images.engine import (
@@ -420,6 +420,27 @@ elif page == "Рабочее пространство":
                 selected_ids = [options[label] for label in selected]
                 chosen = df_all[df_all["image_id"].isin(selected_ids)]
                 if len(chosen) >= 2:
+                    st.markdown("**Визуальное сопоставление**")
+                    visual_records = [next(item for item in records if item["image_id"] == image_id) for image_id in selected_ids]
+                    visual_cols = st.columns(min(len(visual_records), 3))
+                    for col, visual_record in zip(visual_cols, visual_records[:3]):
+                        with col:
+                            st.image(visual_record["preview_png"], caption=visual_record["filename"], use_container_width=True)
+                    if len(visual_records) == 2:
+                        first_image = Image.open(BytesIO(visual_records[0]["preview_png"])).convert("RGB")
+                        second_image = Image.open(BytesIO(visual_records[1]["preview_png"])).convert("RGB")
+                        common_size = (max(first_image.width, second_image.width), max(first_image.height, second_image.height))
+                        aligned_first = Image.new("RGB", common_size, "white")
+                        aligned_second = Image.new("RGB", common_size, "white")
+                        first_copy, second_copy = first_image.copy(), second_image.copy()
+                        first_copy.thumbnail(common_size, Image.Resampling.LANCZOS)
+                        second_copy.thumbnail(common_size, Image.Resampling.LANCZOS)
+                        aligned_first.paste(first_copy, ((common_size[0]-first_copy.width)//2, (common_size[1]-first_copy.height)//2))
+                        aligned_second.paste(second_copy, ((common_size[0]-second_copy.width)//2, (common_size[1]-second_copy.height)//2))
+                        difference = ImageChops.difference(aligned_first, aligned_second)
+                        with st.expander("Показать карту попиксельных различий"):
+                            st.image(difference, caption="Абсолютная разница RGB после вписывания изображений в общий холст", use_container_width=True)
+                            st.caption("Светлые области показывают места с большими различиями кодовых значений RGB. Это не карта смысловых различий и не перцептивная мера. Сопоставление имеет прямой смысл только при одинаковом кадрировании, масштабе и выравнивании; белые поля могут возникнуть из-за разных пропорций.")
                     st.dataframe(chosen[["filename"] + available_metrics], use_container_width=True, hide_index=True)
                     st.markdown("**Как отличаются выбранные изображения**")
                     for metric in available_metrics:
