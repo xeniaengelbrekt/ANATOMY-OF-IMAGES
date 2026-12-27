@@ -32,6 +32,7 @@ from anatomy_images.metric_passports import (
     REFERENCES,
     get_metric_passport,
 )
+from anatomy_images.validation import run_synthetic_reference_checks
 
 st.set_page_config(
     page_title="ANATOMY OF IMAGES",
@@ -166,7 +167,7 @@ with st.sidebar:
     st.caption("Исследуй. Измеряй. Понимай.")
     page = st.radio(
         "Навигация",
-        ["Главная", "Загрузить изображения", "Изучить изображение", "Анализ корпуса", "Сравнить группы", "Эксперимент", "Учебная лаборатория", "Пресеты", "Паспорта метрик", "Экспорт и отчёт"],
+        ["Главная", "Загрузить изображения", "Изучить изображение", "Анализ корпуса", "Сравнить группы", "Эксперимент", "Учебная лаборатория", "Контрольные образцы", "Пресеты", "Паспорта метрик", "Экспорт и отчёт"],
         label_visibility="collapsed",
     )
     st.divider()
@@ -506,6 +507,89 @@ elif page == "Учебная лаборатория":
     st.caption("Учебные заметки — краткие вводные объяснения. Перед научной публикацией сверяйте точные формулы и параметры с паспортами показателей и первоисточниками.")
 
 
+elif page == "Контрольные образцы":
+    render_header(
+        "Контрольные образцы",
+        "Синтетические изображения с заранее известными свойствами для демонстрации поведения показателей.",
+    )
+    st.info(
+        "Все изображения на этой странице создаются программно. Они не загружаются извне, "
+        "не добавляются в текущий корпус и не сохраняются в сессии как пользовательские данные."
+    )
+    validation = run_synthetic_reference_checks()
+    summary = validation["summary"]
+    total_col, passed_col, failed_col = st.columns(3)
+    total_col.metric("Проверок", summary["total"])
+    passed_col.metric("Пройдено", summary["passed"])
+    failed_col.metric("Замечаний", summary["failed"])
+    if summary["failed"] == 0:
+        st.success("Все встроенные контрольные проверки пройдены.")
+    else:
+        st.warning("Некоторые контрольные проверки не совпали с ожидаемыми значениями. Это повод проверить реализацию и зависимости.")
+
+    labels = [example["title"] for example in validation["examples"]]
+    tabs = st.tabs(labels)
+    for example, tab in zip(validation["examples"], tabs):
+        with tab:
+            image_col, details_col = st.columns([1, 1])
+            with image_col:
+                st.image(example["image"], caption=example["title"], use_container_width=True)
+            with details_col:
+                st.write(example["description"])
+                case_checks = [
+                    item for item in validation["checks"]
+                    if item["case_id"] == example["id"]
+                ]
+                case_df = pd.DataFrame([
+                    {
+                        "Показатель": item["feature"],
+                        "Ожидается": item["expected"],
+                        "Получено": item["observed"],
+                        "Результат": "Пройдено" if item["passed"] else "Проверить",
+                    }
+                    for item in case_checks
+                ])
+                st.dataframe(case_df, use_container_width=True, hide_index=True)
+
+    st.subheader("Полный протокол проверки")
+    protocol_df = pd.DataFrame([
+        {
+            "Контрольный образец": item["case"],
+            "Показатель": item["feature"],
+            "Ожидается": item["expected"],
+            "Получено": item["observed"],
+            "Пройдено": item["passed"],
+        }
+        for item in validation["checks"]
+    ])
+    st.dataframe(protocol_df, use_container_width=True, hide_index=True)
+    export_left, export_right = st.columns(2)
+    with export_left:
+        st.download_button(
+            "Скачать протокол (CSV)",
+            protocol_df.to_csv(index=False).encode("utf-8-sig"),
+            file_name="anatomy_of_images_synthetic_validation.csv",
+            mime="text/csv",
+        )
+    with export_right:
+        validation_json = {
+            "application": "ANATOMY OF IMAGES",
+            "application_version": __version__,
+            "feature_pipeline_version": FEATURE_PIPELINE_VERSION,
+            "metric_passport_version": PASSPORT_VERSION,
+            "summary": summary,
+            "checks": validation["checks"],
+            "scope_note": validation["scope_note"],
+        }
+        st.download_button(
+            "Скачать протокол (JSON)",
+            json.dumps(validation_json, ensure_ascii=False, indent=2).encode("utf-8"),
+            file_name="anatomy_of_images_synthetic_validation.json",
+            mime="application/json",
+        )
+    st.caption(validation["scope_note"])
+
+
 elif page == "Пресеты":
     render_header("Пресеты", "Готовые стартовые конфигурации для разных задач. Пресет можно проверить и изменить перед анализом.")
     for name, preset in PRESETS.items():
@@ -626,6 +710,6 @@ elif page == "Экспорт и отчёт":
         st.markdown("- Проверьте происхождение и состав выборки.\n- Просмотрите точные и потенциальные дубликаты.\n- Не интерпретируйте описательные различия как причинные эффекты.\n- Сохраняйте версию приложения и параметры предобработки.\n- Не смешивайте показатели разных шкал без обоснования и стандартизации.")
 
 st.markdown(
-    '<div class="footer-note">ANATOMY OF IMAGES · Preview 0.5 · Классические методы анализа изображений. Файлы обрабатываются в памяти текущей сессии и не сохраняются приложением в постоянное хранилище.</div>',
+    '<div class="footer-note">ANATOMY OF IMAGES · Preview 0.6 · Классические методы анализа изображений. Файлы обрабатываются в памяти текущей сессии и не сохраняются приложением в постоянное хранилище.</div>',
     unsafe_allow_html=True,
 )
