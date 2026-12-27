@@ -195,6 +195,7 @@ with st.sidebar:
         "Навигация",
         ["Главная", "Загрузить изображения", "Изучить изображение", "Анализ корпуса", "Сравнить группы", "Эксперимент", "Учебная лаборатория", "Контрольные образцы", "Пресеты", "Паспорта метрик", "Анализ чувствительности", "Экспорт и отчёт"],
         label_visibility="collapsed",
+        key="page_nav",
     )
     st.divider()
     st.markdown("**В проекте**")
@@ -208,24 +209,52 @@ if page == "Главная":
     st.markdown('<div class="brand-kicker">A visual research & learning environment</div>', unsafe_allow_html=True)
     st.markdown('<div class="hero-title">ANATOMY<br>OF IMAGES</div>', unsafe_allow_html=True)
     st.markdown(
-        '<div class="hero-copy">Изучайте, из чего состоят цифровые изображения. Исследуйте цвет, яркость, текстуру, границы и пространственную организацию с помощью интерпретируемых методов анализа изображений.</div>',
+        '<div class="hero-copy">Исследовательская среда для измерения и изучения формальных характеристик цифровых изображений. Начните с вопроса, на который хотите ответить.</div>',
         unsafe_allow_html=True,
     )
     st.write("")
-    c1, c2, c3 = st.columns(3)
-    with c1:
-        st.markdown('<div class="quiet-card"><div class="brand-kicker">01 / EXPLORE</div><h3>Изучать</h3><p>Разбирать отдельное изображение на измеримые характеристики и смотреть диагностические карты.</p></div>', unsafe_allow_html=True)
-    with c2:
-        st.markdown('<div class="quiet-card"><div class="brand-kicker">02 / ANALYZE</div><h3>Анализировать</h3><p>Обрабатывать наборы изображений, описывать распределения и сравнивать пользовательские группы.</p></div>', unsafe_allow_html=True)
-    with c3:
-        st.markdown('<div class="quiet-card"><div class="brand-kicker">03 / EXPERIMENT</div><h3>Экспериментировать</h3><p>Менять яркость, контраст, насыщенность и размытие, наблюдая за изменением показателей.</p></div>', unsafe_allow_html=True)
-    st.write("")
-    st.subheader("Как начать")
-    st.markdown("1. Загрузите одно или несколько изображений. Метаданные не обязательны.\n2. При необходимости присвойте изображениям пользовательские группы.\n3. Выберите пресет или изучите все доступные показатели.\n4. Посмотрите результаты и скачайте таблицу с параметрами анализа.")
-    st.info("Научный принцип: программа описывает свойства цифрового файла. Она не определяет, красивое ли изображение, что оно означает и какие психологические реакции вызывает.")
+    st.subheader("Что вы хотите исследовать?")
+    preset_cards = [
+        ("01", "Общий профиль", "Получить обзор основных характеристик изображения.", "Первичное изучение · описание корпуса · выбор направления анализа"),
+        ("02", "Цвет и тон", "Изучить цветовые и тональные распределения.", "Цветовые профили · насыщенность · тональные различия"),
+        ("03", "Текстура и детализация", "Исследовать локальную структуру, границы и текстурные свойства.", "Текстуры · локальный контраст · плотность границ"),
+        ("04", "Пространственная организация", "Посмотреть, как измеряемые характеристики распределены по изображению.", "Сектора · тепловые карты · зеркальные различия"),
+    ]
+    for row_start in (0, 2):
+        cols = st.columns(2)
+        for col, item in zip(cols, preset_cards[row_start:row_start + 2]):
+            number, title, description, examples = item
+            with col:
+                with st.container(border=True):
+                    st.markdown(f'<div class="brand-kicker">{number} / ANALYSIS PROFILE</div>', unsafe_allow_html=True)
+                    st.subheader(title)
+                    st.write(description)
+                    st.caption(examples)
+                    if st.button("Посмотреть состав профиля", key=f"home_preset_{number}", use_container_width=True):
+                        st.session_state["requested_preset"] = title
+                        st.session_state["page_nav"] = "Пресеты"
+                        st.rerun()
+    st.divider()
+    st.subheader("Другие способы начать")
+    left, right = st.columns(2)
+    with left:
+        with st.container(border=True):
+            st.markdown("**Собрать собственный анализ**")
+            st.write("Открыть каталог метрик и разобраться в формулах, параметрах и ограничениях.")
+            if st.button("Перейти к библиотеке метрик", key="home_custom", use_container_width=True):
+                st.session_state["page_nav"] = "Паспорта метрик"
+                st.rerun()
+    with right:
+        with st.container(border=True):
+            st.markdown("**Изучить на своём изображении**")
+            st.write("Загрузить изображение и пройти учебный маршрут по его измеряемым характеристикам.")
+            if st.button("Начать с изображения", key="home_learning", use_container_width=True):
+                st.session_state["page_nav"] = "Загрузить изображения"
+                st.rerun()
+    st.info("Все профили — редактируемые стартовые конфигурации. Показатели описывают цифровые файлы и сами по себе не измеряют красоту, эмоции, внимание или психологические реакции.")
     if current_records():
         df = records_frame()
-        st.subheader("Текущий проект")
+        st.subheader("Текущая сессия")
         a, b, c = st.columns(3)
         a.metric("Изображений", len(df))
         b.metric("Пользовательских групп", df["group"].nunique())
