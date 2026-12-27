@@ -21,3 +21,10 @@ def test_synthetic_validation_page_renders_without_runtime_exceptions():
     result = AppTest.from_file(str(app_path), default_timeout=20).run()
     result.radio[0].set_value("Контрольные образцы").run()
     assert not result.exception, [str(item) for item in result.exception]
+
+
+def test_sensitivity_analysis_page_renders_without_runtime_exceptions():
+    app_path = Path(__file__).resolve().parents[1] / "app.py"
+    result = AppTest.from_file(str(app_path), default_timeout=60).run()
+    result.radio[0].set_value("Анализ чувствительности").run()
+    assert not result.exception, [str(item) for item in result.exception]
