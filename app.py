@@ -392,6 +392,18 @@ elif page == "Рабочее пространство":
             st.warning("\n".join(last_upload["errors"]))
 
     records = current_records()
+    if records and analysis_mode == "Сравнить группы":
+        st.subheader("Назначить изображения в группы")
+        st.write("Проверьте метку группы у каждого файла. Изображения одной группы должны соответствовать одному и тому же условию или набору.")
+        for record in records:
+            current_group = record.get("group", "Без группы")
+            new_group = st.text_input(
+                f"Группа для «{record['filename']}»",
+                value=current_group,
+                key=f"assign_group_{record['image_id']}",
+            )
+            if new_group != current_group:
+                record["group"] = new_group.strip() or "Без группы"
     if records:
         st.divider()
         st.subheader("3. Результаты выбранного анализа")
@@ -417,7 +429,14 @@ elif page == "Рабочее пространство":
                         delta = float(vals.iloc[1] - vals.iloc[0])
                         relation = "выше" if delta > 0 else "ниже" if delta < 0 else "такое же"
                         st.write(f"**{metric_label(metric)}:** у «{chosen.iloc[1]['filename']}» значение {relation}, чем у «{chosen.iloc[0]['filename']}», на {abs(delta):.4g}.")
-                        st.caption(BEGINNER_EXPLANATIONS.get(metric, metric_description(metric)))
+                        with st.expander("Что именно измеряет этот показатель и как понимать разницу"):
+                            st.write(BEGINNER_EXPLANATIONS.get(metric, metric_description(metric)))
+                            passport = get_metric_passport(metric)
+                            if passport:
+                                st.markdown(f"**Операциональное определение:** {passport['definition']}")
+                                st.markdown(f"**Единицы и диапазон:** {passport['units']} · {passport['expected_range']}")
+                                st.markdown(f"**На что чувствителен:** {'; '.join(passport['sensitivities'])}")
+                                st.markdown(f"**Ограничения:** {'; '.join(passport['interpretation_limits'])}")
                 else:
                     st.info("Выберите не менее двух изображений.")
             elif analysis_mode == "Сравнить группы":
