@@ -11,6 +11,7 @@
 
 - Streamlit application entry point at repository root (app.py).
 - Dependency specification (requirements.txt, pyproject.toml) and Streamlit visual configuration.
+- Versioned changelog for application, feature-pipeline and passport-schema changes.
 - Domain-neutral image import without mandatory metadata.
 - Unique image IDs based on SHA-256 fingerprints and exact-duplicate diagnostics.
 - Technical metadata: original and processed dimensions, aspect ratio, file fingerprint.
@@ -44,7 +45,7 @@
 
 ## Verification performed
 
-**Verified HEAD commit:** `a7bb385e88c82223d4fa8a56f890c4c6e7ec570f`.
+**Verified implementation snapshot:** `a7bb385e88c82223d4fa8a56f890c4c6e7ec570f`.
 
 GitHub Actions Tests workflow:
 - Dependency installation: successful.
