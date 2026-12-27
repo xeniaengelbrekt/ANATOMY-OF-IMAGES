@@ -19,6 +19,8 @@
 - Added 11 selected descriptors per variant (121 measurements in total), including baseline values, absolute/relative changes and pixel MAE after size alignment.
 - Added machine-readable transformation parameters to every result row and exports.
 - Added full sensitivity-profile tests for all four synthetic reference patterns.
+- Added machine-readable transformation parameter provenance to each result row.
+- Added independent numerical reference tests for center/periphery and spatial-grid luminance descriptors.
 - Added interactive **«Анализ чувствительности»** page with per-feature charts and CSV/JSON export.
 - Added deterministic repeatability and geometry tests plus a Streamlit page smoke test.
 - Feature-computation formulas did not change; the feature-pipeline version remains 0.5.0.
