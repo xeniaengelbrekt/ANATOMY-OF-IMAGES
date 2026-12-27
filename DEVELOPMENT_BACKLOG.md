@@ -1,6 +1,6 @@
 # ANATOMY OF IMAGES — development backlog
 
-## Completed for preview 0.4
+## Completed for preview 0.5
 - [x] Add Streamlit application entry point and deployment dependencies.
 - [x] Build domain-neutral image import without mandatory metadata.
 - [x] Add classical feature extraction, diagnostic maps and descriptive group comparison.
@@ -17,10 +17,14 @@
 - [x] Mark circular mean hue undefined when its weighted resultant direction vanishes.
 - [x] Add synthetic-image invariants, aspect-ratio resize tests and independent numeric reference fixtures for entropy, Hasler colourfulness, GLCM and mirror difference.
 - [x] Round GLCM quantization to nearest gray level to avoid white-endpoint truncation from float precision; bump pipeline to 0.4.0.
+- [x] Convert embedded RGB, CMYK and Gray ICC profiles to sRGB with LittleCMS perceptual intent; record profile name, colour space and SHA-256.
+- [x] Declare sRGB assumption for untagged RGB-like files and reject unprofiled CMYK rather than guessing.
+- [x] Composite transparency over white in linear-light sRGB after profile conversion.
+- [x] Add regression tests for ICC conversion, malformed profiles, untagged CMYK and alpha compositing.
 - [x] Deploy public preview to Streamlit Community Cloud.
 
 ## Next — preview QA
-- [x] Complete CI for preview 0.4.0: 43 tests passed; Python syntax validation and metric-passport navigation succeeded.
+- [x] Complete CI for preview 0.4.0: 43 tests passed; Python syntax validation and metric-passport navigation succeeded. CI for preview 0.5.0 is in progress.
 - [ ] Manually test on desktop and mobile browsers.
 - [ ] Test file upload, unsupported/corrupt files, batch limits and exact duplicates.
 - [ ] Test metric passport page, per-image passport links, group comparisons, transformation controls and downloads.
@@ -28,7 +32,7 @@
 - [ ] Review visual hierarchy, accessibility and error messages with a first-time user.
 
 ## P0 — before treating metrics as research-grade
-- [ ] Implement and validate an explicit ICC colour-management policy.
+- [ ] Validate ICC conversion on a broader set of embedded RGB, CMYK and Gray profiles, including unusual profile tags and malformed input.
 - [ ] Compare every included metric with primary literature and trusted reference implementations; source-level formula checks are documented, full reference parity remains open.
 - [ ] Add independent numeric reference fixtures for every family (beyond current synthetic invariants).
 - [ ] Expand sensitivity tests for resolution, aspect ratio, compression, colour modes/profiles, resizing and noise.
