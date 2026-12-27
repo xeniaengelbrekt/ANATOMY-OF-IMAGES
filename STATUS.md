@@ -1,7 +1,7 @@
 # ANATOMY OF IMAGES — current status
 
-**Application version:** 0.2.0 preview  
-**Feature pipeline:** 0.2.0  
+**Application version:** 0.3.0 preview  
+**Feature pipeline:** 0.3.0  
 **Metric passport schema:** 1.0.0  
 **Repository:** xeniaengelbrekt/ANATOMY-OF-IMAGES  
 **Public preview:** https://anatomy-of-images.streamlit.app/  
@@ -17,7 +17,7 @@
 - EXIF orientation handling, transparent-image compositing, proportional resizing.
 - Upload limits: 20 MB per file, 30 files and 150 MB per batch, 40 million decoded pixels per image.
 - Classical feature extraction: RGB/HSV summaries, circular hue statistics, Hasler–Süsstrunk colourfulness, histogram entropy, GLCM texture properties, Canny edge density, Laplacian variance, grid intensity entropy, mirror-difference descriptors and spatial summaries.
-- Multi-resolution edge-density descriptors now resize to a target longest side while preserving aspect ratio (pipeline 0.2.0).
+- Multi-resolution edge-density descriptors resize to a target longest side while preserving aspect ratio. Spatial local-contrast maps also reduce large images proportionally without upscaling small images (pipeline 0.3.0).
 - Circular mean hue is returned as undefined when the weighted resultant direction is effectively zero; concentration remains separately available.
 - Versioned metric passport registry for every engine feature output, including operational definitions, formulas, parameters, units/ranges, preprocessing, sensitivities, interpretation limits and source references.
 - New Streamlit page **«Паспорта метрик»**; passports can also be opened from individual metric details.
@@ -45,7 +45,7 @@
 
 Latest code changes have automated checks running in GitHub Actions. Earlier corpus-audit code passed **25 tests, 1 warning**. The updated 0.2.0 pipeline adds passport coverage tests, synthetic-image invariants and aspect-ratio resize tests; the newest run must complete before this section is updated with its final count.
 
-## Limitations of preview 0.2
+## Limitations of preview 0.3
 
 - Images and results live only in the current Streamlit session; there are no accounts, database, permanent storage or project synchronization.
 - The user must download CSV and JSON outputs before the session ends.
