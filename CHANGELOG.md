@@ -1,5 +1,16 @@
 # Changelog — ANATOMY OF IMAGES
 
+## 0.5.0 — 2026-12-27
+
+**Feature pipeline:** 0.5.0  
+**Metric passport schema:** 1.0.0
+
+- Added embedded ICC-profile conversion to sRGB through LittleCMS using perceptual rendering intent for RGB, CMYK and Gray source profiles.
+- Untagged RGB-like files are explicitly assumed to be sRGB; unprofiled CMYK is rejected instead of receiving an undocumented guessed conversion.
+- Per-image profile provenance (profile name, source colour space and SHA-256) is retained in the session, feature CSV and reproducibility manifest.
+- Transparent images are composited on white in linear-light sRGB after colour-profile conversion.
+- Added regression tests for tagged sRGB, untagged RGB assumptions, malformed ICC profiles, unprofiled CMYK and alpha compositing.
+
 Versions below distinguish the application release from changes to the feature-computation pipeline and metric-passport schema. A change to a calculation can make new outputs non-equivalent to results produced by an earlier pipeline version.
 
 ## 0.4.0 — 2026-12-27
