@@ -44,8 +44,16 @@
 
 ## Verification performed
 
-Latest code changes have automated checks running in GitHub Actions. Earlier corpus-audit code passed **25 tests, 1 warning**. The updated 0.2.0 pipeline adds passport coverage tests, synthetic-image invariants and aspect-ratio resize tests; the newest run must complete before this section is updated with its final count.
+**Verified code commit:** `ff3f1f6fbb80405d62c6d1d40d942954182a27ea`.
 
+GitHub Actions Tests workflow:
+- Dependency installation: successful.
+- pytest -q: **39 passed, 1 warning**.
+- Python syntax check for app.py and the new package: successful.
+- Streamlit AppTest startup and metric-passport page navigation: successful.
+
+The warning comes from a legacy Matplotlib call in the retained prototype; it does not fail the new app's tests. Documentation-only commits were added after this verified code commit.
+  
 ## Limitations of preview 0.3
 
 - Images and results live only in the current Streamlit session; there are no accounts, database, permanent storage or project synchronization.
