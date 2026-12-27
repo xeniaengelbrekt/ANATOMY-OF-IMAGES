@@ -20,7 +20,7 @@ A passport is not a certificate of validity. It records what the software comput
 - The source profile name, source colour space and SHA-256 fingerprint of an embedded ICC profile are recorded per image. The JSON manifest retains this information.
 - Untagged images carry an explicit `assumed_srgb_no_embedded_profile` status; this assumption cannot be independently verified from pixel data.
 - The grayscale signal is produced by scikit-image `rgb2gray`, using the documented weighted sum `0.2125 R + 0.7154 G + 0.0721 B`. In this pipeline it is a processing intensity signal, not a calibrated photometric luminance measurement.
-- The feature pipeline version and metric passport version are written into the JSON export manifest, along with runtime library versions.
+- The feature pipeline version and metric passport version are written into the JSON export manifest, along with runtime library versions, including Pillow and LittleCMS.
 
 ## Registered metric groups
 
