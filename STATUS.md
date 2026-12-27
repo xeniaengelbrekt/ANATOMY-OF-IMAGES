@@ -49,16 +49,16 @@
 
 ## Verification performed
 
-**Previously verified HEAD:** `a07a63ae16cb5c1bd087d293f26a70dbc4757d5e` (0.6.0). CI for the new 0.7.0 sensitivity page is running.
+**Verified code snapshot:** `915e3a70664cd9d06fc2bbdf70756ac58b4d1a66` (application 0.7.0; documentation-only commits followed).
 
 GitHub Actions Tests workflow:
 - Dependency installation: successful.
-- pytest -q: **55 passed; no warnings**.
+- pytest -q: **62 passed; no warnings**.
 - Python syntax check for app.py and the new package: successful.
-- Streamlit AppTest startup, metric-passport page navigation and synthetic-validation page navigation: successful.
-- ICC profile conversion, transparency handling, profile/mode mismatch rejection, and synthetic numeric checks: passed.
+- Streamlit AppTest startup, metric-passport page, synthetic-validation page and sensitivity-analysis page: successful.
+- Sensitivity module tests: deterministic variants, image geometry, expected measurement count and scope caveats all passed.
 
-The previous Matplotlib FutureWarning in the legacy reporting module was also removed by converting plotted pandas Series to NumPy arrays before calling Matplotlib.
+The legacy Matplotlib FutureWarning was removed in an earlier verified commit; the 0.7.0 run remains warning-free.
 
 ## Limitations of preview 0.7
 
@@ -74,9 +74,8 @@ The previous Matplotlib FutureWarning in the legacy reporting module was also re
 
 ## Next steps
 
-1. Complete CI for application 0.7.0.
-2. Validate ICC conversion across a broader profile fixture corpus.
-3. Extend sensitivity analysis to several synthetic patterns and then curated natural-image corpora.
-4. Compare metric implementations with independent calculations/reference implementations.
-5. Manually test the public browser version when convenient.
-6. Continue toward project bundles, custom presets and downloadable research reports.
+1. Validate ICC conversion across a broader profile fixture corpus.
+2. Extend sensitivity analysis to several synthetic patterns and then curated natural-image corpora.
+3. Compare metric implementations with independent calculations/reference implementations.
+4. Manually test the public browser version when convenient.
+5. Continue toward project bundles, custom presets and downloadable research reports.
