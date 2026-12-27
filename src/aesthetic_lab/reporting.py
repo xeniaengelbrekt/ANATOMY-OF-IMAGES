@@ -48,8 +48,11 @@ def build_research_report(results_dir: str, out_dir: str, title: str = 'Aestheti
             fig_h = max(4, min(18, .32*len(plot)+1.5))
             fig, ax = plt.subplots(figsize=(10, fig_h))
             y = np.arange(len(plot))
-            ax.errorbar(plot['difference_a_minus_b'], y,
-                        xerr=[plot['difference_a_minus_b']-plot['ci95_low'], plot['ci95_high']-plot['difference_a_minus_b']],
+            effects = plot['difference_a_minus_b'].to_numpy(dtype=float)
+            lower_errors = (plot['difference_a_minus_b'] - plot['ci95_low']).to_numpy(dtype=float)
+            upper_errors = (plot['ci95_high'] - plot['difference_a_minus_b']).to_numpy(dtype=float)
+            ax.errorbar(effects, y,
+                        xerr=np.vstack((lower_errors, upper_errors)),
                         fmt='o', capsize=2)
             ax.axvline(0, linewidth=1)
             ax.set_yticks(y); ax.set_yticklabels(plot['label'], fontsize=8)
