@@ -33,6 +33,7 @@ from anatomy_images.metric_passports import (
     get_metric_passport,
 )
 from anatomy_images.validation import run_synthetic_reference_checks
+from anatomy_images.statistics import compare_independent_groups, holm_adjust
 CORPUS_AUDIT = {
     "id": "corpus_audit",
     "title": "Аудит корпуса",
@@ -476,7 +477,60 @@ elif page == "Рабочее пространство":
                             rows.append({"Показатель": metric_label(metric), "Среднее A": av.mean(), "Среднее B": bv.mean(), "Разница B − A": bv.mean()-av.mean(), "Медиана A": av.median(), "Медиана B": bv.median(), "n A": len(av), "n B": len(bv)})
                     if rows:
                         st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
-                        st.warning("Это описательное сравнение, не проверка статистической значимости. Перед выбором критерия нужно определить независимость или парность наблюдений, единицу анализа и способ формирования групп. Пиксели одного изображения не являются независимыми наблюдениями.")
+                        st.markdown("**Статистическое сравнение**")
+                        st.write("По умолчанию показывается только описательная сводка. Тесты ниже применимы, только если каждое изображение — отдельная независимая единица наблюдения. Если несколько изображений получены от одного участника, из одной серии, источника или одного исходного стимула, независимость может нарушаться.")
+                        design = st.radio(
+                            "Как устроены наблюдения?",
+                            ["Только описательная сводка", "Две независимые группы изображений"],
+                            key=f"stats_design_{preset['id']}",
+                            help="Парные измерения пока не поддерживаются: для них нужен отдельный идентификатор пары и проверка структуры данных.",
+                        )
+                        if design == "Две независимые группы изображений":
+                            confirmed = st.checkbox(
+                                "Подтверждаю: каждое изображение является независимой единицей наблюдения; группы сформированы независимо.",
+                                key=f"stats_independence_{preset['id']}",
+                            )
+                            if not confirmed:
+                                st.info("Подтвердите структуру данных или оставьте описательную сводку. Приложение не может определить независимость изображений по пикселям и именам файлов.")
+                            else:
+                                test_rows = []
+                                skipped = []
+                                for metric in available_metrics:
+                                    try:
+                                        result = compare_independent_groups(a[metric], b[metric])
+                                        test_rows.append({"key": metric, **result})
+                                    except ValueError as exc:
+                                        skipped.append(f"{metric_label(metric)}: {exc}")
+                                if test_rows:
+                                    welch_adjusted = holm_adjust([row["welch_p"] for row in test_rows])
+                                    mw_adjusted = holm_adjust([row["mann_whitney_p"] for row in test_rows])
+                                    display_rows = []
+                                    for index, result in enumerate(test_rows):
+                                        diff = result["mean_difference_b_minus_a"]
+                                        hedges = result["hedges_g"]
+                                        display_rows.append({
+                                            "Показатель": metric_label(result["key"]),
+                                            "n A / n B": f"{result['n_a']} / {result['n_b']}",
+                                            "Разница средних B − A": f"{diff:.4g}",
+                                            "95% ДИ разницы": f"[{result['ci_low']:.4g}; {result['ci_high']:.4g}]",
+                                            "Hedges' g": "не определён" if hedges is None else f"{hedges:.4g}",
+                                            "Welch p": f"{result['welch_p']:.4g}",
+                                            "Welch p (Holm)": f"{welch_adjusted[index]:.4g}",
+                                            "Mann–Whitney p": f"{result['mann_whitney_p']:.4g}",
+                                            "M–W p (Holm)": f"{mw_adjusted[index]:.4g}",
+                                        })
+                                    st.dataframe(pd.DataFrame(display_rows), use_container_width=True, hide_index=True)
+                                    if any(min(row["n_a"], row["n_b"]) < 5 for row in test_rows):
+                                        st.warning("В одной или обеих группах есть менее пяти изображений. Оценки и p-значения при таком объёме данных могут быть нестабильны; не трактуйте результат как надёжное подтверждение гипотезы.")
+                                    st.caption("Welch: сравнение средних, разница B − A и 95% доверительный интервал. Hedges' g — стандартизованная разница средних с поправкой на малую выборку. Mann–Whitney — ранговый тест различий распределений, а не универсальный тест медиан. Поправка Holm применяется отдельно к семейству тестов каждой процедуры по выбранным показателям.")
+                                    st.warning("Эти тесты не исправляют псевдорепликацию и смещения выборки. Если изображения вложены в участников, сессии, авторов или серии, сначала агрегируйте данные на корректном уровне либо используйте модель, учитывающую такую структуру. Для парного дизайна эти результаты неприменимы.")
+                                else:
+                                    st.info("Недостаточно валидных наблюдений для расчёта тестов: в каждой группе нужно не менее двух конечных значений показателя.")
+                                for message in skipped:
+                                    st.caption("Пропущено — " + message)
+                        else:
+                            st.caption("Статистические тесты не выполняются. Средние, медианы и разницы выше описывают только загруженные файлы.");
+                    st.warning("Важно: пиксели одного изображения не являются независимыми наблюдениями. Сравнение изображений не автоматически эквивалентно сравнению участников или экспериментальных единиц.")
                 else:
                     st.info("Для сравнения нужны минимум две разные метки групп. Добавьте изображения с разными названиями групп.")
             else:
