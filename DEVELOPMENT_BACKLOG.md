@@ -47,7 +47,7 @@
 - [ ] Extend sensitivity analysis to curated natural-image corpora; do not infer universal thresholds from synthetic patterns alone.
 - [ ] Review duplicate detection and input-file edge cases on a larger fixture corpus.
 - [ ] Add stable project-level metadata editing and optional user-defined fields.
-- [ ] Add group comparisons with uncertainty intervals only after sampling and model assumptions are specified.
+- [x] Add a guarded two-independent-group comparison with Welch mean-difference interval, Hedges' g, Mann–Whitney rank test and Holm correction; require explicit image-level independence confirmation.\n- [ ] Add paired and clustered designs only after project metadata can represent participant/source/session IDs and pairing keys.
 
 ## P1 — product usability
 - [ ] Add project save/open format and downloadable project bundle.
