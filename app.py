@@ -57,14 +57,14 @@ st.set_page_config(
     page_title="ANATOMY OF IMAGES",
     page_icon="◫",
     layout="wide",
-    initial_sidebar_state="expanded",
+    initial_sidebar_state="collapsed",
 )
 
 st.markdown(
     """
     <style>
       html, body, [class*="css"] { font-family: 'Aptos', 'Segoe UI', sans-serif; }
-      .block-container { padding-top: 2rem; padding-bottom: 4rem; max-width: 1440px; }
+      section[data-testid="stSidebar"] { display: none; }\n      button[data-testid="collapsedControl"] { display: none; }\n      .block-container { padding-top: 2.2rem; padding-bottom: 4rem; max-width: 1180px; }
       h1, h2, h3 { letter-spacing: -0.035em; }
       .brand-kicker { font-family: 'Consolas', monospace; font-size: .72rem; letter-spacing: .16em; text-transform: uppercase; opacity: .7; }
       .hero-title { font-size: clamp(2.4rem, 5vw, 4.5rem); font-weight: 800; line-height: .98; letter-spacing: -.065em; margin: .35rem 0 1rem 0; }
@@ -197,23 +197,7 @@ def render_header(section: str, subtitle: str) -> None:
     st.caption(subtitle)
 
 
-with st.sidebar:
-    st.markdown('<div class="brand-kicker">Research · Learning · Image analysis</div>', unsafe_allow_html=True)
-    st.markdown("## ANATOMY<br>OF IMAGES", unsafe_allow_html=True)
-    st.caption("Исследуй. Измеряй. Понимай.")
-    page = st.radio(
-        "Навигация",
-        ["Главная", "Рабочее пространство", "Библиотека методов", "Обучение"],
-        label_visibility="collapsed",
-        key="page_nav",
-    )
-    st.divider()
-    st.markdown("**В проекте**")
-    st.metric("Изображений", len(current_records()))
-    if current_records():
-        st.caption(f"Групп: {records_frame()['group'].nunique()}")
-    st.caption(f"Версия интерфейса {__version__}")
-
+page = st.session_state.get("page_nav", "Главная")
 
 if page == "Главная":
     st.markdown('<div class="brand-kicker">A visual research & learning environment</div>', unsafe_allow_html=True)
@@ -295,9 +279,9 @@ elif page == "Рабочее пространство":
     st.caption(preset["purpose"])
     top_left, top_right = st.columns([3, 1])
     with top_left:
-        st.write("Загрузите изображения — результаты выбранного профиля появятся здесь.")
+        st.write("Загрузите изображение или набор изображений. Мы покажем не только числа, но и объясним, что именно они описывают.")
     with top_right:
-        st.button("← К выбору анализа", on_click=navigate_to, args=("Главная",), use_container_width=True)
+        st.button("← Все направления", on_click=navigate_to, args=("Главная",), use_container_width=True)
 
     chosen_metrics = st.multiselect(
         "Показатели в этом анализе",
@@ -307,9 +291,11 @@ elif page == "Рабочее пространство":
         key=f"workspace_metrics_{preset['id']}",
         help="Можно убрать показатели, которые не нужны в текущем анализе.",
     )
-    with st.expander("Что измеряет этот профиль и как это интерпретировать"):
+    with st.expander("Что именно исследует этот профиль?"):
         st.write(preset["note"])
-        st.caption("Подробные формулы, параметры, источники и ограничения доступны в библиотеке методов.")
+        st.markdown("**Как читать результаты**")
+        st.write("Каждый показатель отвечает на отдельный вопрос о цифровом изображении. Значение само по себе не говорит, хорошо или плохо изображение: важно понять, что измерял алгоритм и с чем вы его сравниваете.")
+        st.button("Открыть справочник методов", on_click=navigate_to, args=("Библиотека методов",), key="workspace_open_library")
 
     st.subheader("1. Изображения")
     uploads = st.file_uploader(
@@ -380,23 +366,48 @@ elif page == "Рабочее пространство":
         else:
             view = df_all[["image_id", "filename", "group"] + available_metrics].copy()
             st.dataframe(view, use_container_width=True, hide_index=True)
-            st.subheader("Распределения показателей")
-            for metric in available_metrics:
-                values = pd.to_numeric(df_all[metric], errors="coerce").dropna()
-                if values.empty:
-                    continue
-                with st.expander(f"{metric_label(metric)} · {metric}", expanded=len(available_metrics) <= 4):
-                    st.caption(metric_description(metric))
-                    chart_col, stats_col = st.columns([2, 1])
-                    with chart_col:
-                        counts, edges = np.histogram(values.to_numpy(dtype=float), bins=min(12, max(3, int(np.sqrt(len(values))))))
-                        centers = (edges[:-1] + edges[1:]) / 2
-                        histogram = pd.DataFrame({"Интервал": [f"{edges[i]:.3g}–{edges[i + 1]:.3g}" for i in range(len(counts))], "Число изображений": counts}).set_index("Интервал")
+            st.subheader("Что показывают измерения")
+            if len(records) == 1:
+                record = records[0]
+                preview = Image.open(BytesIO(record["preview_png"])).convert("RGB")
+                rgb = np.asarray(preview, dtype=np.float32) / 255.0
+                maps = diagnostic_maps(rgb)
+                st.image(record["preview_png"], caption=record["filename"], use_container_width=True)
+                st.markdown("**Как читать это изображение**")
+                st.write("Ниже — диагностические представления, построенные из пикселей. Они помогают увидеть, какие особенности учитывают некоторые алгоритмы; это не карты внимания человека.")
+                map_cols = st.columns(len(maps))
+                for map_col, (map_name, map_array) in zip(map_cols, maps.items()):
+                    with map_col:
+                        st.image(map_array, caption=map_name, clamp=True, use_container_width=True)
+                st.subheader("Показатели простыми словами")
+                for metric in available_metrics:
+                    value = pd.to_numeric(pd.Series([df_all.iloc[0][metric]]), errors="coerce").iloc[0]
+                    if pd.isna(value):
+                        value_text = "не определено для этого изображения"
+                    else:
+                        value_text = f"{value:.4g}"
+                    passport = get_metric_passport(metric)
+                    with st.container(border=True):
+                        st.markdown(f"**{metric_label(metric)}**")
+                        st.markdown(f"**Получено:** {value_text}")
+                        st.write(metric_description(metric))
+                        if passport:
+                            st.caption(f"Что измеряется: {passport['property']}")
+                            st.caption(f"Как понимать: {passport['definition']}")
+                            if passport["interpretation_limits"]:
+                                st.caption("Важно: " + " ".join(passport["interpretation_limits"]))
+            else:
+                st.subheader("Распределения по набору изображений")
+                st.write("Здесь графики показывают, как значения показателя распределены между загруженными изображениями. Для одного изображения такие графики не строятся.")
+                for metric in available_metrics:
+                    values = pd.to_numeric(df_all[metric], errors="coerce").dropna()
+                    if values.empty:
+                        continue
+                    with st.expander(metric_label(metric), expanded=False):
+                        st.write(metric_description(metric))
+                        histogram = pd.DataFrame({metric_label(metric): values.to_numpy()})
                         st.bar_chart(histogram)
-                    with stats_col:
-                        st.metric("Среднее", f"{values.mean():.4f}")
-                        st.metric("Медиана", f"{values.median():.4f}")
-                        st.caption(f"Мин.: {values.min():.4f} · Макс.: {values.max():.4f} · n = {len(values)}")
+                        st.caption(f"n = {len(values)} · среднее {values.mean():.4g} · медиана {values.median():.4g} · диапазон {values.min():.4g}–{values.max():.4g}")
             csv_data = view.to_csv(index=False).encode("utf-8-sig")
             st.download_button(
                 "Скачать результаты этого профиля (CSV)",
@@ -691,7 +702,7 @@ elif page == "Эксперимент":
 
 
 elif page == "Обучение":
-    render_header("Учебная лаборатория", "Короткие объяснения того, какие свойства изображения можно измерять и где заканчивается интерпретация.")
+    render_header("Разобраться в изображении", "Короткие объяснения того, какие свойства изображения можно измерять и где заканчивается интерпретация.")
     topics = [
         ("Цвет и цветовые модели", "RGB описывает цифровое представление цветовых каналов. HSV разделяет оттенок, насыщенность и значение яркости, но не является перцептивно равномерной моделью. CIELAB может быть полезен для перцептивно мотивированных цветовых расстояний; в текущей демо-версии основные цветовые статистики рассчитываются в RGB/HSV.", "Средние значения каналов описывают распределение чисел, а не гармоничность палитры или привлекательность."),
         ("Яркость и энтропия", "Гистограмма яркости показывает, как часто встречаются разные уровни интенсивности. Энтропия Шеннона суммирует неопределённость этого распределения при фиксированном квантовании.", "Энтропия пиксельной гистограммы не учитывает пространственное расположение пикселей и не равна субъективной сложности."),
@@ -940,7 +951,7 @@ elif page == "Анализ чувствительности":
 
 
 elif page == "Библиотека методов":
-    render_header("Библиотека методов", "Каталог операциональных определений, формул, параметров и научных источников.")
+    render_header("Справочник методов", "Понятные объяснения того, что измеряют показатели, как они рассчитываются и чего по ним нельзя заключать.")
     st.caption("Выберите семейство и показатель, чтобы открыть его паспорт.")
     families = list(dict.fromkeys(passport["family"] for passport in METRIC_PASSPORTS))
     selected_family = st.selectbox("Семейство", ["Все семейства"] + families)
