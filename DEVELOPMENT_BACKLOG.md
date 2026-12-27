@@ -7,15 +7,18 @@
 - [x] Add per-image inspection, user-defined groups, CSV export and JSON manifest.
 - [x] Add reversible transformation experiments and educational notes.
 - [x] Add transparent starter presets.
+- [x] Add technical corpus audit for resolution, aspect ratio, exact duplicates, dHash candidate pairs and preprocessing consistency.
+- [x] Export per-image corpus audit table to CSV.
 - [x] Add unit tests and Streamlit startup smoke test.
-- [x] Add GitHub Actions checks; latest run passed 20 tests and Python syntax validation.
+- [x] Add GitHub Actions checks; corpus-audit commit passed 25 tests and Python syntax validation.
 - [x] Pin compatible dependency ranges for reproducible installation.
+- [x] Deploy public preview to Streamlit Community Cloud.
 
-## Next — first public preview
-- [ ] Deploy from GitHub to Streamlit Community Cloud.
+## Next — preview QA
 - [ ] Manually test on desktop and mobile browsers.
 - [ ] Test file upload, unsupported/corrupt files, batch limits and exact duplicates.
 - [ ] Test per-image explanations, group comparisons, transformation controls and downloads.
+- [ ] Review corpus-audit flags against a small curated set of known examples.
 - [ ] Review visual hierarchy, accessibility and error messages with a first-time user.
 
 ## P0 — before treating metrics as research-grade
