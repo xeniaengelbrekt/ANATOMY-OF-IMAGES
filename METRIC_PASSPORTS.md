@@ -37,7 +37,7 @@ Saturation-weighted circular mean hue and mean resultant concentration. Hue is r
 The Hasler–Süsstrunk opponent-colour statistic:
 `rg = R − G`, `yb = 0.5(R + G) − B`, and
 `M = sqrt(std(rg)^2 + std(yb)^2) + 0.3 × sqrt(mean(rg)^2 + mean(yb)^2)`.
-Input channel values are scaled to the 8-bit code-value range. The original paper developed this metric for colourfulness ratings of natural images; this implementation is not a universal measure of image quality or preference.
+Input channel values are scaled to the 8-bit code-value range. The original paper assumes sRGB input and developed this metric for colourfulness ratings of natural images. This implementation does not validate or transform embedded ICC profiles, so cross-file comparisons require a controlled profile (preferably sRGB). It is not a universal measure of image quality or preference.
 
 ### SHANNON_HIST_ENTROPY
 Shannon entropy of an intensity or colour-channel histogram:
