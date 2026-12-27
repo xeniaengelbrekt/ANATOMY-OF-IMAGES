@@ -2,7 +2,7 @@ from PIL import Image
 import numpy as np
 import pytest
 
-from anatomy_images.engine import analyze_pil_image
+from anatomy_images.engine import analyze_pil_image, local_contrast_map
 
 
 def test_constant_gray_field_has_expected_zero_variability_and_entropy():
@@ -43,3 +43,12 @@ def test_spatial_grid_summaries_are_zero_for_constant_field():
     for key in features:
         if key.startswith(("spatial_edge_density_", "spatial_local_contrast_")) and key.endswith(("_std_2x2", "_std_4x4", "_cv_2x2", "_cv_4x4")):
             assert features[key] == pytest.approx(0.0)
+
+
+@pytest.mark.parametrize("shape", [(300, 1200), (1200, 300), (64, 64), (16, 1200)])
+def test_local_contrast_map_preserves_input_shape_without_aspect_distortion(shape):
+    gray = np.tile(np.linspace(0, 1, shape[1], dtype=np.float32), (shape[0], 1))
+    result = local_contrast_map(gray, max_side=72, window_size=9)
+    assert result.shape == gray.shape
+    assert np.isfinite(result).all()
+    assert result.min() >= 0
