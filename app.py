@@ -33,6 +33,11 @@ from anatomy_images.metric_passports import (
     get_metric_passport,
 )
 from anatomy_images.validation import run_synthetic_reference_checks
+from anatomy_images.sensitivity import (
+    SENSITIVITY_FEATURES,
+    build_sensitivity_reference,
+    run_sensitivity_analysis,
+)
 
 st.set_page_config(
     page_title="ANATOMY OF IMAGES",
@@ -64,6 +69,12 @@ if "records" not in st.session_state:
     st.session_state.records = []
 if "last_import_summary" not in st.session_state:
     st.session_state.last_import_summary = None
+
+
+@st.cache_data(show_spinner=False)
+def cached_sensitivity_payload() -> tuple[pd.DataFrame, dict[str, int], str]:
+    result = run_sensitivity_analysis()
+    return result["results"], result["summary"], result["method_note"]
 
 
 def current_records() -> list[dict[str, Any]]:
@@ -167,7 +178,7 @@ with st.sidebar:
     st.caption("Исследуй. Измеряй. Понимай.")
     page = st.radio(
         "Навигация",
-        ["Главная", "Загрузить изображения", "Изучить изображение", "Анализ корпуса", "Сравнить группы", "Эксперимент", "Учебная лаборатория", "Контрольные образцы", "Пресеты", "Паспорта метрик", "Экспорт и отчёт"],
+        ["Главная", "Загрузить изображения", "Изучить изображение", "Анализ корпуса", "Сравнить группы", "Эксперимент", "Учебная лаборатория", "Контрольные образцы", "Пресеты", "Паспорта метрик", "Анализ чувствительности", "Экспорт и отчёт"],
         label_visibility="collapsed",
     )
     st.divider()
@@ -598,6 +609,104 @@ elif page == "Пресеты":
             st.markdown("**Рекомендуемые группы показателей:** " + ", ".join(preset["families"]))
             st.caption(preset["note"])
     st.warning("Пресеты — удобные конфигурации, а не утверждённые профессиональные стандарты. Их состав требует методологического обоснования под конкретную задачу и тип материала.")
+
+
+elif page == "Анализ чувствительности":
+    render_header(
+        "Анализ чувствительности",
+        "Посмотрите, как меняются измеряемые характеристики при контролируемых изменениях одного синтетического изображения.",
+    )
+    st.info(
+        "Здесь используется только встроенный искусственный образец. Он не добавляется в ваш корпус, "
+        "а результаты не являются универсальными оценками устойчивости для естественных изображений."
+    )
+    source_image = build_sensitivity_reference()
+    st.image(source_image, caption="Контрольный образец: градиенты, регулярная текстура и геометрические контуры", use_container_width=True)
+    with st.spinner("Вычисляются контрольные варианты…"):
+        sensitivity_df, sensitivity_summary, sensitivity_note = cached_sensitivity_payload()
+
+    c1, c2, c3 = st.columns(3)
+    c1.metric("Преобразований", sensitivity_summary["n_variants"])
+    c2.metric("Показателей", sensitivity_summary["n_features"])
+    c3.metric("Измерений", sensitivity_summary["n_measurements"])
+
+    selected_feature = st.selectbox(
+        "Показатель",
+        SENSITIVITY_FEATURES,
+        format_func=lambda key: f"{metric_label(key)} · {key}",
+    )
+    selected_data = sensitivity_df.loc[
+        sensitivity_df["feature"] == selected_feature
+    ].copy()
+    selected_data["Вариант"] = selected_data["variant_id"]
+    selected_data["Преобразование"] = selected_data["transformation"]
+    selected_data["Уровень"] = selected_data["level"]
+    selected_data["Исходное значение"] = selected_data["baseline"]
+    selected_data["После преобразования"] = selected_data["observed"]
+    selected_data["Абсолютное изменение"] = selected_data["absolute_change"]
+    selected_data["Относительное изменение, %"] = selected_data["relative_change_percent"]
+    selected_data["MAE пикселей sRGB"] = selected_data["pixel_mae_srgb"]
+
+    st.subheader("Профиль реакции выбранного показателя")
+    st.bar_chart(
+        selected_data.set_index("Вариант")[["Абсолютное изменение"]],
+        horizontal=True,
+    )
+    st.dataframe(
+        selected_data[
+            [
+                "Преобразование",
+                "Уровень",
+                "Исходное значение",
+                "После преобразования",
+                "Абсолютное изменение",
+                "Относительное изменение, %",
+                "MAE пикселей sRGB",
+                "width",
+                "height",
+            ]
+        ].rename(columns={"width": "Ширина", "height": "Высота"}),
+        use_container_width=True,
+        hide_index=True,
+    )
+    st.caption(
+        "Знак абсолютного изменения показывает направление сдвига. "
+        "Относительное изменение не рассчитывается для базовых значений, близких к нулю."
+    )
+
+    with st.expander("Все показатели и все преобразования"):
+        st.dataframe(
+            sensitivity_df,
+            use_container_width=True,
+            hide_index=True,
+        )
+
+    st.subheader("Экспорт профиля чувствительности")
+    export_col1, export_col2 = st.columns(2)
+    with export_col1:
+        st.download_button(
+            "Скачать результаты (CSV)",
+            sensitivity_df.to_csv(index=False).encode("utf-8-sig"),
+            file_name="anatomy_of_images_sensitivity_profile.csv",
+            mime="text/csv",
+        )
+    with export_col2:
+        sensitivity_json = {
+            "application": "ANATOMY OF IMAGES",
+            "application_version": __version__,
+            "feature_pipeline_version": FEATURE_PIPELINE_VERSION,
+            "metric_passport_version": PASSPORT_VERSION,
+            "summary": sensitivity_summary,
+            "method_note": sensitivity_note,
+            "rows": sensitivity_df.replace({np.nan: None}).to_dict(orient="records"),
+        }
+        st.download_button(
+            "Скачать результаты (JSON)",
+            json.dumps(sensitivity_json, ensure_ascii=False, indent=2, allow_nan=False).encode("utf-8"),
+            file_name="anatomy_of_images_sensitivity_profile.json",
+            mime="application/json",
+        )
+    st.caption(sensitivity_note)
 
 
 elif page == "Паспорта метрик":
