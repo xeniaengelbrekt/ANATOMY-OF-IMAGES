@@ -1,0 +1,34 @@
+# Changelog — ANATOMY OF IMAGES
+
+Versions below distinguish the application release from changes to the feature-computation pipeline and metric-passport schema. A change to a calculation can make new outputs non-equivalent to results produced by an earlier pipeline version.
+
+## 0.4.0 — 2026-12-27
+
+**Feature pipeline:** 0.4.0  
+**Metric passport schema:** 1.0.0
+
+- Corrected 64-level GLCM quantization to round to the nearest gray level after clipping. This avoids assigning a mathematically white pixel to level 62 when float32 grayscale conversion yields a value just below 1.0.
+- Added independent synthetic reference-value tests for Shannon histogram entropy, Hasler–Süsstrunk colourfulness, GLCM properties and mirror-difference values.
+- Added explicit sRGB assumption and ICC-profile caveat to the Hasler–Süsstrunk passport.
+- Added JSON and CSV exports for the metric passport registry.
+- Updated the reproducibility manifest with application, feature-pipeline, passport-schema and runtime-library versions.
+
+## 0.3.0 — 2026-12-27
+
+**Feature pipeline:** 0.3.0
+
+- Preserved aspect ratio in multiscale edge-density descriptors.
+- Preserved aspect ratio when downsampling for local-contrast maps; small images are no longer upscaled for that calculation.
+- Added versioned metric passports for all engine output features, including formulas, parameters, units/ranges, preprocessing, sensitivities, interpretation limits and source references.
+- Added a dedicated passport page and per-metric passport details in the image explorer.
+- Corrected the circular hue mean for near-zero weighted resultant vectors: mean direction is undefined below the documented relative tolerance; concentration remains available.
+- Added synthetic-image invariants and Streamlit navigation smoke tests.
+
+## 0.2.0 — 2026-12-27
+
+- Added technical corpus audit for resolution, aspect ratio, exact duplicates, candidate near-duplicates and mixed resize settings.
+- Added configurable review thresholds and CSV export for corpus audit.
+
+## 0.1.0 — 2026-12-27
+
+- First public Streamlit preview with image import, classical descriptors, per-image exploration, descriptive group comparison, transformation experiments, starter presets, CSV/JSON export and educational explanations.
