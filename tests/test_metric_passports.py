@@ -31,7 +31,7 @@ def test_metric_passport_registry_has_unique_feature_mappings():
     assert len(keys) == len(set(keys))
     assert set(keys) == set(PASSPORT_BY_FEATURE)
     assert PASSPORT_VERSION == "1.0.0"
-    assert FEATURE_PIPELINE_VERSION == "0.3.0"
+    assert FEATURE_PIPELINE_VERSION == "0.4.0"
 
 
 def test_every_engine_output_has_a_metric_or_technical_passport():
