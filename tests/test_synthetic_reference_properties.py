@@ -52,3 +52,18 @@ def test_local_contrast_map_preserves_input_shape_without_aspect_distortion(shap
     assert result.shape == gray.shape
     assert np.isfinite(result).all()
     assert result.min() >= 0
+
+
+def test_grid_luminance_entropy_reaches_three_bit_maximum_for_eight_bins():
+    image = Image.new("RGB", (16, 16))
+    levels = [16, 48, 80, 112, 144, 176, 208, 240]
+    cells = [level for level in levels for _ in range(2)]
+    pixels = []
+    for y in range(16):
+        for x in range(16):
+            cell_index = (y // 4) * 4 + (x // 4)
+            level = cells[cell_index]
+            pixels.append((level, level, level))
+    image.putdata(pixels)
+    features = analyze_pil_image(image)
+    assert features["grid_luminance_entropy_4x4"] == pytest.approx(3.0)
