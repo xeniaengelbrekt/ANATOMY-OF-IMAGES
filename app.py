@@ -186,6 +186,11 @@ def navigate_to(page_name: str) -> None:
     st.session_state["page_nav"] = page_name
 
 
+def start_preset(preset_name: str) -> None:
+    st.session_state["active_preset"] = preset_name
+    st.session_state["page_nav"] = "Рабочее пространство"
+
+
 def render_header(section: str, subtitle: str) -> None:
     st.markdown(f'<div class="brand-kicker">ANATOMY OF IMAGES / {section}</div>', unsafe_allow_html=True)
     st.title(section)
@@ -198,7 +203,7 @@ with st.sidebar:
     st.caption("Исследуй. Измеряй. Понимай.")
     page = st.radio(
         "Навигация",
-        ["Главная", "Загрузить изображения", "Изучить изображение", "Анализ корпуса", "Сравнить группы", "Эксперимент", "Учебная лаборатория", "Контрольные образцы", "Пресеты", "Паспорта метрик", "Анализ чувствительности", "Экспорт и отчёт"],
+        ["Главная", "Рабочее пространство", "Библиотека методов", "Обучение"],
         label_visibility="collapsed",
         key="page_nav",
     )
@@ -239,10 +244,10 @@ if page == "Главная":
                         "Посмотреть состав профиля",
                         key=f"home_preset_{number}",
                         use_container_width=True,
-                        on_click=navigate_to,
-                        args=("Пресеты",),
+                        on_click=start_preset,
+                        args=(title,),
                     ):
-                        st.session_state["requested_preset"] = title
+                        pass
     st.divider()
     st.subheader("Другие способы начать")
     left, right = st.columns(2)
@@ -255,7 +260,7 @@ if page == "Главная":
                 key="home_custom",
                 use_container_width=True,
                 on_click=navigate_to,
-                args=("Паспорта метрик",),
+                args=("Библиотека методов",),
             )
     with right:
         with st.container(border=True):
@@ -266,7 +271,7 @@ if page == "Главная":
                 key="home_learning",
                 use_container_width=True,
                 on_click=navigate_to,
-                args=("Загрузить изображения",),
+                args=("Обучение",),
             )
     st.info("Все профили — редактируемые стартовые конфигурации. Показатели описывают цифровые файлы и сами по себе не измеряют красоту, эмоции, внимание или психологические реакции.")
     if current_records():
@@ -277,6 +282,129 @@ if page == "Главная":
         b.metric("Пользовательских групп", df["group"].nunique())
         c.metric("Точных дубликатов", int(df["duplicate_of"].fillna("").astype(str).ne("").sum()))
         st.dataframe(df[["image_id", "filename", "group", "duplicate_of"]], use_container_width=True, hide_index=True)
+
+
+elif page == "Рабочее пространство":
+    preset_names = list(PRESETS)
+    active_name = st.session_state.get("active_preset", preset_names[0])
+    if active_name not in PRESETS:
+        active_name = preset_names[0]
+    preset = PRESETS[active_name]
+    st.markdown('<div class="brand-kicker">ANATOMY OF IMAGES / ANALYSIS WORKSPACE</div>', unsafe_allow_html=True)
+    st.title(active_name)
+    st.caption(preset["purpose"])
+    top_left, top_right = st.columns([3, 1])
+    with top_left:
+        st.write("Загрузите изображения — результаты выбранного профиля появятся здесь.")
+    with top_right:
+        st.button("← К выбору анализа", on_click=navigate_to, args=("Главная",), use_container_width=True)
+
+    chosen_metrics = st.multiselect(
+        "Показатели в этом анализе",
+        options=preset["metric_keys"],
+        default=preset["metric_keys"],
+        format_func=lambda key: f"{metric_label(key)} · {key}",
+        key=f"workspace_metrics_{preset['id']}",
+        help="Можно убрать показатели, которые не нужны в текущем анализе.",
+    )
+    with st.expander("Что измеряет этот профиль и как это интерпретировать"):
+        st.write(preset["note"])
+        st.caption("Подробные формулы, параметры, источники и ограничения доступны в библиотеке методов.")
+
+    st.subheader("1. Изображения")
+    uploads = st.file_uploader(
+        "Добавить изображения",
+        type=["jpg", "jpeg", "png", "webp", "tif", "tiff", "bmp"],
+        accept_multiple_files=True,
+        key=f"workspace_upload_{preset['id']}",
+    )
+    upload_group = st.text_input("Название группы (необязательно)", value="Без группы", key=f"workspace_group_{preset['id']}")
+    max_side = st.select_slider(
+        "Максимальная сторона для расчёта",
+        options=[600, 800, 1000, 1200, 1600],
+        value=DEFAULT_MAX_SIDE,
+        key=f"workspace_max_side_{preset['id']}",
+        help="Изображения уменьшаются пропорционально, без изменения соотношения сторон.",
+    )
+    invalid_uploads = bool(uploads and (len(uploads) > 30 or sum(item.size for item in uploads) > 150 * 1024 * 1024))
+    if invalid_uploads:
+        st.error("Ограничение загрузки: не более 30 файлов и 150 МБ за один пакет.")
+    if st.button("Загрузить и рассчитать показатели", type="primary", disabled=not uploads or invalid_uploads):
+        added, errors = 0, []
+        existing_hashes = {item["sha256"]: item["image_id"] for item in current_records()}
+        for upload in uploads:
+            if upload.size > 20 * 1024 * 1024:
+                errors.append(f"{upload.name}: файл больше 20 МБ")
+                continue
+            try:
+                result = analyze_image_bytes(upload.getvalue(), max_side=int(max_side))
+                digest = result["sha256"]
+                image_id = f"IMG_{digest[:10].upper()}"
+                if any(item["image_id"] == image_id for item in current_records()):
+                    image_id = f"{image_id}_{len(current_records()) + 1:02d}"
+                preview_buffer = BytesIO()
+                result["preview"].save(preview_buffer, format="PNG")
+                st.session_state.records.append({
+                    "image_id": image_id,
+                    "filename": upload.name,
+                    "group": upload_group.strip() or "Без группы",
+                    "sha256": digest,
+                    "duplicate_of": existing_hashes.get(digest, ""),
+                    "features": result["features"],
+                    "preview_png": preview_buffer.getvalue(),
+                    "original_size": result["original_size"],
+                    "processed_size": result["processed_size"],
+                    "max_side": int(max_side),
+                    "color_profile": result["color_profile"],
+                })
+                existing_hashes.setdefault(digest, image_id)
+                added += 1
+            except Exception as exc:
+                errors.append(f"{upload.name}: {type(exc).__name__}: {exc}")
+        st.session_state["workspace_last_upload"] = {"added": added, "errors": errors, "preset": active_name}
+    last_upload = st.session_state.get("workspace_last_upload")
+    if last_upload and last_upload.get("preset") == active_name:
+        if last_upload["added"]:
+            st.success(f"Добавлено изображений: {last_upload['added']}")
+        if last_upload["errors"]:
+            st.warning("\n".join(last_upload["errors"]))
+
+    records = current_records()
+    if records:
+        st.divider()
+        st.subheader("2. Результаты выбранного профиля")
+        df_all = records_frame()
+        available_metrics = [key for key in chosen_metrics if key in df_all.columns]
+        if not available_metrics:
+            st.warning("Выберите хотя бы один показатель, доступный в результатах.")
+        else:
+            view = df_all[["image_id", "filename", "group"] + available_metrics].copy()
+            st.dataframe(view, use_container_width=True, hide_index=True)
+            st.subheader("Распределения показателей")
+            for metric in available_metrics:
+                values = pd.to_numeric(df_all[metric], errors="coerce").dropna()
+                if values.empty:
+                    continue
+                with st.expander(f"{metric_label(metric)} · {metric}", expanded=len(available_metrics) <= 4):
+                    st.caption(metric_description(metric))
+                    chart_col, stats_col = st.columns([2, 1])
+                    with chart_col:
+                        chart_data = pd.DataFrame({metric_label(metric): values.to_numpy()})
+                        st.bar_chart(chart_data)
+                    with stats_col:
+                        st.metric("Среднее", f"{values.mean():.4f}")
+                        st.metric("Медиана", f"{values.median():.4f}")
+                        st.caption(f"Мин.: {values.min():.4f} · Макс.: {values.max():.4f} · n = {len(values)}")
+            csv_data = view.to_csv(index=False).encode("utf-8-sig")
+            st.download_button(
+                "Скачать результаты этого профиля (CSV)",
+                csv_data,
+                file_name=f"anatomy_of_images_{preset['id']}_results.csv",
+                mime="text/csv",
+            )
+            st.caption("В текущей версии вычислительное ядро рассчитывает полный набор признаков при импорте; рабочее пространство показывает и экспортирует только показатели выбранного профиля. Вычисление только выбранных признаков будет отдельной оптимизацией.")
+    else:
+        st.info("После загрузки изображения здесь появятся таблица показателей, описательные сводки и графики.")
 
 
 elif page == "Загрузить изображения":
@@ -807,6 +935,20 @@ elif page == "Анализ чувствительности":
             mime="application/json",
         )
     st.caption(sensitivity_note)
+
+
+elif page == "Библиотека методов":
+    render_header("Библиотека методов", "Каталог операциональных определений, формул, параметров и научных источников.")
+    st.caption("Выберите семейство и показатель, чтобы открыть его паспорт.")
+    families = list(dict.fromkeys(passport["family"] for passport in METRIC_PASSPORTS))
+    selected_family = st.selectbox("Семейство", ["Все семейства"] + families)
+    candidates = [
+        passport for passport in METRIC_PASSPORTS
+        if selected_family == "Все семейства" or passport["family"] == selected_family
+    ]
+    labels = {f"{passport['title']} · {passport['passport_id']}": passport for passport in candidates}
+    selected_label = st.selectbox("Показатель", list(labels))
+    render_metric_passport(labels[selected_label])
 
 
 elif page == "Паспорта метрик":
