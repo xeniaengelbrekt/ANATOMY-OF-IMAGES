@@ -162,7 +162,7 @@ if page == "Главная":
 
 elif page == "Загрузить изображения":
     render_header("Загрузить изображения", "Добавьте изображения в текущую сессию. Заполнять метаданные заранее не нужно.")
-    st.markdown("Поддерживаются JPG, JPEG, PNG, WEBP, TIFF и BMP. Для этой демонстрационной версии ограничение — 20 МБ на файл и 40 млн пикселей после декодирования.")
+    st.markdown("Поддерживаются JPG, JPEG, PNG, WEBP, TIFF и BMP. Ограничения демо-версии: 20 МБ на файл, до 30 файлов и 150 МБ за одну загрузку, 40 млн пикселей после декодирования.")
     uploads = st.file_uploader(
         "Выберите изображения",
         type=["jpg", "jpeg", "png", "webp", "tif", "tiff", "bmp"],
@@ -171,7 +171,11 @@ elif page == "Загрузить изображения":
     )
     group_label = st.text_input("Группа (необязательно)", placeholder="Например: фотографии природы, рекламные макеты, Dreamcore")
     max_side = st.select_slider("Максимальная сторона для расчёта", options=[600, 800, 1000, 1200, 1600], value=DEFAULT_MAX_SIDE, help="Большие изображения пропорционально уменьшаются перед расчётом. Исходный размер сохраняется в метаданных.")
-    if st.button("Добавить и проанализировать", type="primary", disabled=not uploads):
+    if uploads and len(uploads) > 30:
+        st.error("За одну загрузку можно добавить не более 30 файлов. Разделите корпус на несколько пакетов.")
+    elif uploads and sum(upload.size for upload in uploads) > 150 * 1024 * 1024:
+        st.error("Общий размер выбранных файлов превышает 150 МБ. Разделите корпус на несколько пакетов.")
+    if st.button("Добавить и проанализировать", type="primary", disabled=not uploads or len(uploads) > 30 or sum(upload.size for upload in uploads) > 150 * 1024 * 1024):
         added, errors, skipped_size = 0, [], 0
         existing_hashes = {r["sha256"]: r["image_id"] for r in current_records()}
         counters: dict[str, int] = {}
@@ -199,9 +203,7 @@ elif page == "Загрузить изображения":
                     "sha256": digest,
                     "duplicate_of": duplicate_of,
                     "features": result["features"],
-                    "rgb": result["rgb"],
                     "preview_png": preview_buffer.getvalue(),
-                    "raw_bytes": raw,
                     "original_size": result["original_size"],
                     "processed_size": result["processed_size"],
                     "max_side": int(max_side),
@@ -249,7 +251,8 @@ elif page == "Изучить изображение":
                 if v is not None and np.isfinite(v):
                     st.metric(metric_label(k), f"{v:.4f}")
         st.subheader("Диагностические карты")
-        maps = diagnostic_maps(record["rgb"])
+        preview_rgb = np.asarray(Image.open(BytesIO(record["preview_png"])).convert("RGB"), dtype=np.float32) / 255.0
+        maps = diagnostic_maps(preview_rgb)
         cols = st.columns(3)
         for col, (title, arr) in zip(cols, maps.items()):
             with col:
