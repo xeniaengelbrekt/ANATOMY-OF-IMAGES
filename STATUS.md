@@ -1,7 +1,7 @@
 # ANATOMY OF IMAGES — current status
 
-**Application version:** 0.4.0 preview  
-**Feature pipeline:** 0.4.0  
+**Application version:** 0.5.0 preview  
+**Feature pipeline:** 0.5.0  
 **Metric passport schema:** 1.0.0  
 **Repository:** xeniaengelbrekt/ANATOMY-OF-IMAGES  
 **Public preview:** https://anatomy-of-images.streamlit.app/  
@@ -15,12 +15,14 @@
 - Domain-neutral image import without mandatory metadata.
 - Unique image IDs based on SHA-256 fingerprints and exact-duplicate diagnostics.
 - Technical metadata: original and processed dimensions, aspect ratio, file fingerprint.
-- EXIF orientation handling, transparent-image compositing, proportional resizing.
+- EXIF orientation handling, embedded ICC-to-sRGB conversion, linear-light alpha compositing on white, proportional resizing.
 - Upload limits: 20 MB per file, 30 files and 150 MB per batch, 40 million decoded pixels per image.
 - Classical feature extraction: RGB/HSV summaries, circular hue statistics, Hasler–Süsstrunk colourfulness, histogram entropy, GLCM texture properties, Canny edge density, Laplacian variance, grid intensity entropy, mirror-difference descriptors and spatial summaries.
 - Multi-resolution edge-density descriptors resize to a target longest side while preserving aspect ratio. Spatial local-contrast maps also reduce large images proportionally without upscaling small images (pipeline 0.3.0).
 - Circular mean hue is returned as undefined when the weighted resultant direction is effectively zero; concentration remains separately available.
 - Versioned metric passport registry for every engine feature output, including operational definitions, formulas, parameters, units/ranges, preprocessing, sensitivities, interpretation limits and source references.
+- ICC policy: embedded RGB/CMYK/Gray profiles are converted to sRGB with LittleCMS perceptual rendering intent; untagged RGB-like files are assumed sRGB; unprofiled CMYK is rejected.
+- Per-image colour metadata includes profile status, source profile name, source colour space and embedded profile SHA-256; included in JSON reproducibility manifest and feature CSV.
 - New Streamlit page **«Паспорта метрик»**; passports can also be opened from individual metric details.
 - JSON reproducibility manifest includes application, feature-pipeline and passport versions, plus runtime library versions and colour/grayscale preprocessing notes.
 - Passport registry export is available as JSON and flattened CSV from the **«Паспорта метрик»** page.
@@ -38,12 +40,14 @@
 - Metrics describe digital image files; they do not measure beauty, emotion, attention, preference or psychological response.
 - Group comparisons are descriptive and must not be interpreted as causal effects.
 - Corpus audit thresholds are technical review prompts, not universal suitability standards. dHash results are candidate pairs only and require manual inspection.
-- Embedded ICC profiles are not currently converted to a common working colour space. Quantitative colour comparisons across unknown/different profiles need caution.
+- Untagged RGB-like files are assumed to be sRGB. This assumption cannot be confirmed from the file pixels alone; users should include ICC profiles where known.
 - The grayscale signal uses scikit-image rgb2gray weights on the RGB values after Pillow conversion; it is a processing signal, not a calibrated photometric luminance measurement.
 - Metric passports document implementation but do not constitute independent validation or construct validation.
 - The previous src/aesthetic_lab/ package is retained as legacy code; its semantic and cross-modal modules are not used by the new app.
 
 ## Verification performed
+
+The 0.4.0 code snapshot passed **43 tests, 1 warning**. Preview 0.5.0 adds ICC conversion and alpha-compositing regression tests; its CI result is pending.
 
 **Verified implementation snapshot:** `a7bb385e88c82223d4fa8a56f890c4c6e7ec570f`.
 
@@ -56,12 +60,12 @@ GitHub Actions Tests workflow:
 
 The warning comes from a legacy Matplotlib call in the retained prototype; it does not fail the new app's tests.
   
-## Limitations of preview 0.4
+## Limitations of preview 0.5
 
 - Images and results live only in the current Streamlit session; there are no accounts, database, permanent storage or project synchronization.
 - The user must download CSV and JSON outputs before the session ends.
 - Only common raster formats are supported.
-- ICC colour management is not yet implemented.
+- ICC support is limited to embedded RGB, CMYK and Gray profiles; unsupported profile spaces and inconsistent image/profile modes are rejected. Broader profile-corpus parity testing is still needed.
 - Metric implementation validation, parameter sensitivity analysis and broader corpus testing remain necessary before research-grade claims.
 - The live deployment is confirmed, but manual end-to-end testing with uploaded images and responsive-layout review remain outstanding.
 - The pairwise dHash scan is skipped when more than 500 images contain hashes to avoid an expensive all-pairs calculation.
@@ -69,8 +73,8 @@ The warning comes from a legacy Matplotlib call in the retained prototype; it do
 
 ## Next steps
 
-1. Complete CI for application 0.2.0.
-2. Add and test an explicit ICC colour-management policy.
+1. Complete CI for application 0.5.0.
+2. Validate ICC conversion across a broader profile fixture corpus.
 3. Compare metric implementations with independent calculations/reference implementations.
 4. Expand synthetic sensitivity tests for resolution, resampling, aspect ratio, compression, profiles, noise and crop.
 5. Manually test the public browser version when convenient.
