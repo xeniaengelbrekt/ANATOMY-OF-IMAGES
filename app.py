@@ -23,7 +23,7 @@ from anatomy_images.engine import (
     diagnostic_maps,
     transform_image,
 )
-from anatomy_images.presets import METRIC_EXPLANATIONS, PRESETS, metric_family
+from anatomy_images.presets import CORPUS_AUDIT, METRIC_EXPLANATIONS, PRESETS, metric_family
 from anatomy_images.quality import audit_corpus
 from anatomy_images.metric_passports import (
     FEATURE_PIPELINE_VERSION,
@@ -603,13 +603,33 @@ elif page == "Контрольные образцы":
 
 
 elif page == "Пресеты":
-    render_header("Пресеты", "Готовые стартовые конфигурации для разных задач. Пресет можно проверить и изменить перед анализом.")
+    render_header("Пресеты", "Четыре редактируемые стартовые конфигурации, каждая отвечает на свой исследовательский вопрос.")
+    st.info("Пресет — не профессиональный стандарт и не закрытый набор. Перед анализом можно изменить список показателей. Метрики описывают свойства цифровых изображений, а не психологические реакции.")
     for name, preset in PRESETS.items():
-        with st.expander(name):
+        with st.container(border=True):
+            st.subheader(name)
             st.write(preset["purpose"])
-            st.markdown("**Рекомендуемые группы показателей:** " + ", ".join(preset["families"]))
-            st.caption(preset["note"])
-    st.warning("Пресеты — удобные конфигурации, а не утверждённые профессиональные стандарты. Их состав требует методологического обоснования под конкретную задачу и тип материала.")
+            st.markdown("**Подходит для задач:**")
+            for task in preset["tasks"]:
+                st.markdown(f"- {task}")
+            selected_metrics = st.multiselect(
+                "Показатели этого пресета",
+                options=preset["metric_keys"],
+                default=preset["metric_keys"],
+                format_func=lambda key: f"{metric_label(key)} · {key}",
+                key=f"preset_metrics_{preset['id']}",
+                help="Это стартовый набор. Снимите отметки или оставьте только нужные показатели.",
+            )
+            st.caption(f"Выбрано показателей: {len(selected_metrics)} из {len(preset['metric_keys'])}")
+            with st.expander("Зачем нужны эти группы показателей"):
+                st.write(", ".join(preset["families"]))
+                st.caption(preset["note"])
+    st.divider()
+    st.subheader("Перед анализом нескольких изображений")
+    st.markdown(f"**{CORPUS_AUDIT['title']}**")
+    st.write(CORPUS_AUDIT["purpose"])
+    st.markdown("\n".join(f"- {item}" for item in CORPUS_AUDIT["checks"]))
+    st.caption(CORPUS_AUDIT["note"])
 
 
 elif page == "Анализ чувствительности":
