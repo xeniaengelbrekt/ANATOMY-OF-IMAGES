@@ -656,6 +656,7 @@ elif page == "Анализ чувствительности":
     selected_data["Вариант"] = selected_data["variant_id"]
     selected_data["Преобразование"] = selected_data["transformation"]
     selected_data["Уровень"] = selected_data["level"]
+    selected_data["Параметры преобразования (JSON)"] = selected_data["parameters_json"]
     selected_data["Исходное значение"] = selected_data["baseline"]
     selected_data["После преобразования"] = selected_data["observed"]
     selected_data["Абсолютное изменение"] = selected_data["absolute_change"]
@@ -672,6 +673,7 @@ elif page == "Анализ чувствительности":
             [
                 "Преобразование",
                 "Уровень",
+                "Параметры преобразования (JSON)",
                 "Исходное значение",
                 "После преобразования",
                 "Абсолютное изменение",
