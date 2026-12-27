@@ -1,6 +1,6 @@
 # ANATOMY OF IMAGES — development backlog
 
-## Completed for preview 0.1
+## Completed for preview 0.2
 - [x] Add Streamlit application entry point and deployment dependencies.
 - [x] Build domain-neutral image import without mandatory metadata.
 - [x] Add classical feature extraction, diagnostic maps and descriptive group comparison.
@@ -9,22 +9,25 @@
 - [x] Add transparent starter presets.
 - [x] Add technical corpus audit for resolution, aspect ratio, exact duplicates, dHash candidate pairs and preprocessing consistency.
 - [x] Export per-image corpus audit table to CSV.
-- [x] Add unit tests and Streamlit startup smoke test.
-- [x] Add GitHub Actions checks; corpus-audit commit passed 25 tests and Python syntax validation.
-- [x] Pin compatible dependency ranges for reproducible installation.
+- [x] Add versioned metric passport registry and UI page, linked to every engine feature output.
+- [x] Record metric-pipeline, passport-schema, and runtime library versions in the JSON manifest.
+- [x] Preserve aspect ratio in multiscale edge-density calculations.
+- [x] Mark circular mean hue undefined when its weighted resultant direction vanishes.
+- [x] Add synthetic-image invariants and aspect-ratio resize tests.
 - [x] Deploy public preview to Streamlit Community Cloud.
 
 ## Next — preview QA
+- [ ] Complete CI for preview 0.2.0.
 - [ ] Manually test on desktop and mobile browsers.
 - [ ] Test file upload, unsupported/corrupt files, batch limits and exact duplicates.
-- [ ] Test per-image explanations, group comparisons, transformation controls and downloads.
+- [ ] Test metric passport page, per-image passport links, group comparisons, transformation controls and downloads.
 - [ ] Review corpus-audit flags against a small curated set of known examples.
 - [ ] Review visual hierarchy, accessibility and error messages with a first-time user.
 
 ## P0 — before treating metrics as research-grade
+- [ ] Implement and validate an explicit ICC colour-management policy.
 - [ ] Compare every included metric with primary literature and trusted reference implementations.
-- [ ] Complete versioned metric passports: mathematical definition, parameters, units, preprocessing, known sensitivities, validation references and interpretation limits.
-- [ ] Add synthetic-image validation with known colour, texture, edge and spatial properties.
+- [ ] Add independent numeric reference fixtures for every family (beyond current synthetic invariants).
 - [ ] Expand sensitivity tests for resolution, aspect ratio, compression, colour modes/profiles, resizing and noise.
 - [ ] Review duplicate detection and input-file edge cases on a larger fixture corpus.
 - [ ] Add stable project-level metadata editing and optional user-defined fields.
@@ -40,7 +43,7 @@
 
 ## P2 — education and research validation
 - [ ] Expand Learn modules with references and visual demonstrations.
-- [ ] Conduct usability sessions with psychology students and novice designers.
+- [ ] Conduct usability sessions with novice users from at least two target audiences.
 - [ ] Validate the tool on two contrasting real-world corpora, one of which is internet aesthetics.
 - [ ] Compare overlap and differences with Aesthetics Toolbox, ImageJ/Fiji and relevant Python/R toolboxes.
 - [ ] Review licensing, citation and attribution requirements for all reused methods.
