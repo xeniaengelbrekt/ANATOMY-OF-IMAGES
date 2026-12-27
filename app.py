@@ -521,6 +521,52 @@ elif page == "Паспорта метрик":
     st.markdown("**Выходные переменные, связанные с паспортом**")
     st.code(", ".join(selected_passport["feature_keys"]))
     st.caption(f"Статус проверки: {selected_passport['validation_status']}")
+    st.divider()
+    st.subheader("Экспорт реестра")
+    passport_bundle = {
+        "application": "ANATOMY OF IMAGES",
+        "application_version": __version__,
+        "feature_pipeline_version": FEATURE_PIPELINE_VERSION,
+        "passport_schema_version": PASSPORT_VERSION,
+        "references": REFERENCES,
+        "passports": METRIC_PASSPORTS,
+    }
+    passport_rows = [
+        {
+            "passport_id": passport["passport_id"],
+            "passport_version": passport["passport_version"],
+            "title": passport["title"],
+            "family": passport["family"],
+            "feature_keys": "; ".join(passport["feature_keys"]),
+            "property": passport["property"],
+            "definition": passport["definition"],
+            "formula": passport["formula"],
+            "parameters": passport["parameters"],
+            "preprocessing": passport["preprocessing"],
+            "units": passport["units"],
+            "expected_range": passport["expected_range"],
+            "sensitivities": "; ".join(passport["sensitivities"]),
+            "interpretation_limits": "; ".join(passport["interpretation_limits"]),
+            "references": "; ".join(passport["references"]),
+            "validation_status": passport["validation_status"],
+        }
+        for passport in METRIC_PASSPORTS
+    ]
+    export_col1, export_col2 = st.columns(2)
+    with export_col1:
+        st.download_button(
+            "Скачать реестр паспортов (JSON)",
+            json.dumps(passport_bundle, ensure_ascii=False, indent=2).encode("utf-8"),
+            file_name="anatomy_of_images_metric_passports.json",
+            mime="application/json",
+        )
+    with export_col2:
+        st.download_button(
+            "Скачать таблицу паспортов (CSV)",
+            pd.DataFrame(passport_rows).to_csv(index=False).encode("utf-8-sig"),
+            file_name="anatomy_of_images_metric_passports.csv",
+            mime="text/csv",
+        )
 
 
 elif page == "Экспорт и отчёт":
