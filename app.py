@@ -295,6 +295,9 @@ elif page == "Рабочее пространство":
         st.write(preset["beginner_intro"])
         for question in preset["questions"]:
             st.markdown(f"- {question}")
+        st.markdown("**Что появится в результатах**")
+        for output in preset["outputs"]:
+            st.markdown(f"- {output}")
         st.caption("Показатели описывают свойства цифрового файла. Они не оценивают красоту, эмоции, внимание или качество изображения.")
     chosen_metrics = list(preset["metric_keys"])
     with st.expander("Настроить показатели (для тех, кто хочет изменить стандартный набор)"):
