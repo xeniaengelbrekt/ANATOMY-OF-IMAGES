@@ -25,7 +25,7 @@ def _shannon(values: np.ndarray, bins: int = 256) -> float:
 
 
 def _rgb_to_hsv(rgb: np.ndarray) -> np.ndarray:
-    return np.asarray(Image.fromarray(np.uint8(np.clip(rgb, 0, 1) * 255)).convert("HSV"), dtype=np.float32) / 255.0
+    return np.asarray(Image.fromarray(np.uint8(np.rint(np.clip(rgb, 0, 1) * 255))).convert("HSV"), dtype=np.float32) / 255.0
 
 
 def resize_preserving_aspect(image: np.ndarray, longest_side: int) -> np.ndarray:
@@ -48,7 +48,7 @@ def resize_preserving_aspect(image: np.ndarray, longest_side: int) -> np.ndarray
 
 
 def _difference_hash(rgb: np.ndarray, hash_size: int = 8) -> str:
-    gray = Image.fromarray(np.uint8(np.clip(rgb, 0, 1) * 255)).convert("L").resize((hash_size + 1, hash_size), Image.Resampling.LANCZOS)
+    gray = Image.fromarray(np.uint8(np.rint(np.clip(rgb, 0, 1) * 255))).convert("L").resize((hash_size + 1, hash_size), Image.Resampling.LANCZOS)
     arr = np.asarray(gray, dtype=np.int16)
     bits = arr[:, 1:] > arr[:, :-1]
     value = 0
