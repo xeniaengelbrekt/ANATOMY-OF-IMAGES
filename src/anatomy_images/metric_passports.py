@@ -6,7 +6,7 @@ not constitute external validation or establish construct validity.
 from __future__ import annotations
 
 PASSPORT_VERSION = "1.0.0"
-FEATURE_PIPELINE_VERSION = "0.3.0"
+FEATURE_PIPELINE_VERSION = "0.4.0"
 
 REFERENCES = {
     "SHANNON1948": {
@@ -188,7 +188,7 @@ METRIC_PASSPORTS = [
         "Статистики совместной встречаемости пар уровней серого на заданных пространственных смещениях.",
         "Строится симметричная нормированная матрица совместной встречаемости для каждого расстояния и угла; свойства рассчитываются отдельно, затем усредняются по всем матрицам.",
         "contrast=ΣPᵢⱼ(i−j)²; dissimilarity=ΣPᵢⱼ|i−j|; homogeneity=ΣPᵢⱼ/[1+(i−j)²]; energy=sqrt(ΣPᵢⱼ²); correlation=ΣPᵢⱼ[(i−μᵢ)(j−μⱼ)/(σᵢσⱼ)].",
-        "gray_u8=uint8(clip(gray×63,0,63)); levels=64; distances=[1,3] px; angles=[0,π/4,π/2,3π/4]; symmetric=True; normed=True. Значение — арифметическое среднее 8 результатов (2 расстояния × 4 угла).",
+        "gray_u8=uint8(round(clip(gray×63,0,63))); levels=64; distances=[1,3] px; angles=[0,π/4,π/2,3π/4]; symmetric=True; normed=True. Значение — арифметическое среднее 8 результатов (2 расстояния × 4 угла).",
         "Используется серый сигнал rgb2gray. Расстояния выражены в пикселях уже обработанного изображения, а не исходного файла.",
         "contrast: squared gray-level steps; dissimilarity: gray-level steps; homogeneity/energy/correlation: безразмерные.",
         "Homogeneity, energy обычно 0–1; correlation обычно −1…1; contrast и dissimilarity зависят от уровней квантования.",
