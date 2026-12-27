@@ -27,11 +27,13 @@
 - [x] Add reproducible synthetic sensitivity analysis for resize, JPEG compression, additive Gaussian noise and central crop.
 - [x] Add interactive sensitivity page with per-feature profile charts and CSV/JSON exports.
 - [x] Add four distinct synthetic reference patterns and switch between them in the sensitivity page.
+- [x] Run all 11 transformations × 11 descriptors on all four patterns in automated checks.
+- [x] Store exact transformation parameters in every sensitivity result row as machine-readable JSON.
 
 ## Next — preview QA
 - [x] Complete CI for preview 0.6.0: 55 tests passed with no warnings; Python syntax and research-tool page navigation checks succeeded.
 - [x] Complete CI for preview 0.7.0 sensitivity module and page: 62 tests passed without warnings; syntax and page navigation passed.
-- [ ] Complete CI for preview 0.8.0 with four sensitivity reference patterns.
+- [x] Complete CI for preview 0.8.0 with four sensitivity reference patterns: 66 tests passed without warnings; syntax and page navigation passed.
 - [ ] Manually test on desktop and mobile browsers.
 - [ ] Test file upload, unsupported/corrupt files, batch limits and exact duplicates.
 - [ ] Test metric passport page, per-image passport links, group comparisons, transformation controls and downloads.
