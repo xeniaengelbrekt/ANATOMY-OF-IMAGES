@@ -1,5 +1,16 @@
 # Changelog — ANATOMY OF IMAGES
 
+## 0.7.0 — 2026-12-27
+
+**Feature pipeline:** 0.5.0  
+**Metric passport schema:** 1.0.0
+
+- Added a reproducible sensitivity-analysis module for three resize levels, three JPEG qualities, three additive Gaussian-noise levels and two central-crop levels.
+- Added 11 selected descriptors per variant (121 measurements in total), including baseline values, absolute/relative changes and pixel MAE after size alignment.
+- Added interactive **«Анализ чувствительности»** page with per-feature charts and CSV/JSON export.
+- Added deterministic repeatability and geometry tests plus a Streamlit page smoke test.
+- Feature-computation formulas did not change; the feature-pipeline version remains 0.5.0.
+
 ## 0.6.0 — 2026-12-27
 
 **Feature pipeline:** 0.5.0  
