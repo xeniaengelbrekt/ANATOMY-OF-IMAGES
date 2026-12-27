@@ -47,6 +47,33 @@ def resize_preserving_aspect(image: np.ndarray, longest_side: int) -> np.ndarray
     return resize(image, output_shape, anti_aliasing=True).astype(np.float32)
 
 
+def local_contrast_map(gray: np.ndarray, max_side: int = 72, window_size: int = 9) -> np.ndarray:
+    """Estimate local standard deviation without distorting image geometry.
+
+    Large images are reduced proportionally to max_side before filtering.
+    Smaller images are not upscaled. The local window is clipped to the
+    reduced image dimensions for extreme aspect ratios and tiny inputs.
+    """
+    if gray.ndim != 2:
+        raise ValueError("Ожидается двумерное изображение в градациях серого.")
+    if max_side < 1 or window_size < 1:
+        raise ValueError("max_side и window_size должны быть положительными.")
+    if max(gray.shape) > max_side:
+        reduced = resize_preserving_aspect(gray, max_side)
+    else:
+        reduced = gray.astype(np.float32, copy=False)
+    window = (
+        max(1, min(window_size, reduced.shape[0])),
+        max(1, min(window_size, reduced.shape[1])),
+    )
+    mean = uniform_filter(reduced, size=window, mode="reflect")
+    mean_sq = uniform_filter(reduced * reduced, size=window, mode="reflect")
+    contrast = np.sqrt(np.maximum(mean_sq - mean * mean, 0)).astype(np.float32)
+    if contrast.shape != gray.shape:
+        contrast = resize(contrast, gray.shape, anti_aliasing=False).astype(np.float32)
+    return contrast
+
+
 def _difference_hash(rgb: np.ndarray, hash_size: int = 8) -> str:
     gray = Image.fromarray(np.uint8(np.rint(np.clip(rgb, 0, 1) * 255))).convert("L").resize((hash_size + 1, hash_size), Image.Resampling.LANCZOS)
     arr = np.asarray(gray, dtype=np.int16)
@@ -110,10 +137,7 @@ def extract_features(rgb: np.ndarray, original_size: tuple[int, int]) -> dict[st
     feats["grid_luminance_entropy_4x4"] = float(entropy(p, base=2))
     feats["horizontal_mirror_difference"] = float(np.abs(gray - gray[:, ::-1]).mean())
     feats["vertical_mirror_difference"] = float(np.abs(gray - gray[::-1, :]).mean())
-    local_small = resize(gray, (max(9, min(72, h)), max(9, min(72, w))), anti_aliasing=True)
-    mean = uniform_filter(local_small, size=9, mode="reflect")
-    mean_sq = uniform_filter(local_small * local_small, size=9, mode="reflect")
-    local_contrast = resize(np.sqrt(np.maximum(mean_sq - mean * mean, 0)), gray.shape, anti_aliasing=False).astype(np.float32)
+    local_contrast = local_contrast_map(gray, max_side=72, window_size=9)
     for grid in (2, 4):
         edge_cells, contrast_cells, luminance_cells = [], [], []
         for gy in range(grid):
