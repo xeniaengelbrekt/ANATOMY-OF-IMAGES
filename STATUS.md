@@ -49,16 +49,15 @@
 
 ## Verification performed
 
-**Previously verified code snapshot:** `915e3a70664cd9d06fc2bbdf70756ac58b4d1a66` (application 0.7.0; 62 tests passed without warnings). CI for the four-pattern 0.8.0 update is pending.
+**Verified code snapshot:** `9e6585c30ff42093c3add5d3a7e478330e5abd50` (application 0.8.0; documentation-only commits followed).
 
 GitHub Actions Tests workflow:
 - Dependency installation: successful.
-- pytest -q: **62 passed; no warnings**.
+- pytest -q: **66 passed; no warnings**.
 - Python syntax check for app.py and the new package: successful.
 - Streamlit AppTest startup, metric-passport page, synthetic-validation page and sensitivity-analysis page: successful.
-- Sensitivity module tests: deterministic variants, image geometry, expected measurement count and scope caveats all passed.
-
-The legacy Matplotlib FutureWarning was removed in an earlier verified commit; the 0.7.0 run remains warning-free.
+- All four synthetic reference patterns completed the full 121-measurement sensitivity profile.
+- Exact transformation parameters are retained in the output rows as JSON strings.
 
 ## Limitations of preview 0.7
 
@@ -74,9 +73,8 @@ The legacy Matplotlib FutureWarning was removed in an earlier verified commit; t
 
 ## Next steps
 
-1. Complete CI for application 0.8.0.
-2. Validate ICC conversion across a broader profile fixture corpus.
-3. Extend sensitivity analysis to curated natural-image corpora.
-4. Compare metric implementations with independent calculations/reference implementations.
-5. Manually test the public browser version when convenient.
-6. Continue toward project bundles, custom presets and downloadable research reports.
+1. Validate ICC conversion across a broader profile fixture corpus.
+2. Extend sensitivity analysis to curated natural-image corpora.
+3. Compare metric implementations with independent calculations/reference implementations.
+4. Manually test the public browser version when convenient.
+5. Continue toward project bundles, custom presets and downloadable research reports.
