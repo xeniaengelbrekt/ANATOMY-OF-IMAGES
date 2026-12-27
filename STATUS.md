@@ -2,8 +2,8 @@
 
 **Application version:** 0.1.0 preview  
 **Repository:** xeniaengelbrekt/ANATOMY-OF-IMAGES  
-**Deployment target:** Streamlit Community Cloud  
-**Deployment status:** Ready for first preview deployment; not yet deployed.
+**Public preview:** https://anatomy-of-images.streamlit.app/  
+**Deployment status:** Public Streamlit Community Cloud deployment confirmed by the user on 2026-12-27.
 
 ## Implemented
 
@@ -17,10 +17,11 @@
 - Classical feature extraction: RGB/HSV summaries, circular hue statistics, Hasler–Süsstrunk colourfulness, histogram entropy, GLCM texture properties, Canny edge density, Laplacian variance, grid luminance distribution, mirror-difference descriptors and spatial summaries.
 - Per-image exploration and diagnostic maps for luminance, edges and local contrast.
 - User-defined group labels, descriptive group comparison and CSV export.
+- **Technical corpus audit:** configurable screening for short-side resolution, aspect-ratio bounds, exact duplicates, dHash near-duplicate candidates and mixed resize settings; per-image review table and CSV export.
 - Controlled brightness, contrast, saturation and blur transformations on copies.
 - Introductory educational explanations, transparent starter presets and JSON reproducibility manifest.
-- Automated tests, including a Streamlit AppTest startup smoke test.
-- GitHub Actions workflow for dependencies, tests and Python syntax validation.
+- Automated unit tests, including a Streamlit AppTest startup smoke test.
+- GitHub Actions workflow for dependency installation, tests and Python syntax validation.
 
 ## Scientific scope
 
@@ -30,14 +31,15 @@
 - Metrics describe digital image files; they do not measure beauty, emotion, attention, preference or psychological response.
 - Group comparisons are descriptive and must not be interpreted as causal effects.
 - The previous src/aesthetic_lab/ package is retained as legacy code; its semantic and cross-modal modules are not used by the new app.
+- Corpus audit thresholds are technical review prompts, not universal suitability standards. dHash results are candidate pairs only and require manual inspection.
 
 ## Verification performed
 
-Latest application commit: 29e80ab1a65d271c80084c21a8eef0c054306e46.
+**Application commit with corpus audit:** 7ac2726e6728bafd028c757a2677e2af58688e56.
 
 GitHub Actions Tests workflow:
 - Dependency installation: successful.
-- pytest -q: **20 passed, 1 warning**.
+- pytest -q: **25 passed, 1 warning**.
 - Python syntax check for app.py and the new package: successful.
 - Streamlit AppTest startup: included in the passing test suite.
 
@@ -49,13 +51,13 @@ The warning comes from a legacy Matplotlib call in the retained prototype; it do
 - The user must download CSV and JSON outputs before the session ends.
 - Only common raster formats are supported.
 - The feature set is preliminary. Formal metric passports, external reference checks, sensitivity validation and broader corpus testing remain necessary before research-grade claims.
-- The live Streamlit Cloud deployment and manual browser testing have not yet been performed.
+- The live deployment is confirmed, but manual end-to-end testing with uploaded images and responsive-layout review remain outstanding.
+- The pairwise dHash scan is skipped when more than 500 images contain hashes to avoid an expensive all-pairs calculation.
 - No persistent project save/open, custom preset editor or HTML research report is included yet.
 
 ## Next steps
 
-1. Deploy the first preview to Streamlit Community Cloud.
-2. Perform a manual browser smoke test with a few non-sensitive sample images.
-3. Check layout on desktop and mobile, uploading, group comparison, experiment mode and CSV/JSON downloads.
-4. Collect feedback and fix usability issues.
-5. Continue metric-by-metric methodological validation before scientific use.
+1. Manual browser smoke test with a few non-sensitive sample images when convenient.
+2. Check desktop and mobile layout, upload edge cases, group comparison, experiment mode and CSV/JSON downloads.
+3. Review audit thresholds and duplicate candidates against a small curated example corpus.
+4. Continue metric-by-metric methodological validation before scientific use.
