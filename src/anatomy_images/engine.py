@@ -186,6 +186,8 @@ def _convert_to_srgb(image: Image.Image) -> tuple[Image.Image, dict[str, str]]:
                 "экспортируйте файл с встроенным профилем."
             )
         color_image = image.convert("RGB")
+        if alpha is not None:
+            color_image.putalpha(alpha)
         return color_image, {
             "status": "assumed_srgb_no_embedded_profile",
             "source_profile_name": "",
