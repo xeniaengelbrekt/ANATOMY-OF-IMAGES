@@ -108,3 +108,28 @@ def test_alpha_is_composited_on_white_in_linear_light_srgb():
     assert pixel[0] == 255
     assert 180 <= pixel[1] <= 195
     assert pixel[1] == pixel[2]
+
+
+def test_profiled_transparent_png_keeps_alpha_through_srgb_conversion():
+    profile_bytes = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
+    image = Image.new("RGBA", (32, 32), (255, 0, 0, 128))
+    buffer = BytesIO()
+    image.save(buffer, format="PNG", icc_profile=profile_bytes)
+
+    result = analyze_image_bytes(buffer.getvalue())
+    pixel = np.rint(result["rgb"][0, 0] * 255).astype(int)
+
+    assert result["color_profile"]["status"] == "converted_embedded_icc_to_srgb"
+    assert pixel[0] == 255
+    assert 180 <= pixel[1] <= 195
+    assert pixel[1] == pixel[2]
+
+
+def test_rgb_icc_profile_rejects_cmyk_image_mode_mismatch():
+    profile_bytes = ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
+    image = Image.new("CMYK", (96, 64), (0, 100, 150, 20))
+    buffer = BytesIO()
+    image.save(buffer, format="TIFF", icc_profile=profile_bytes)
+
+    with pytest.raises(ValueError, match="CMYK"):
+        analyze_image_bytes(buffer.getvalue())
