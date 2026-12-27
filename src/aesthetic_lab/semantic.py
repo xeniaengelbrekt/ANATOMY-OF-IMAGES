@@ -24,7 +24,7 @@ def run_semantic_analysis(images_dir: str, out_dir: str, model_name: str = "open
         import torch
         from transformers import CLIPModel, CLIPProcessor
     except ImportError as exc:
-        raise RuntimeError("Semantic analysis requires optional dependencies. Install with: pip install 'aesthetic-lab[semantic]'") from exc
+        raise RuntimeError("Semantic analysis requires optional dependencies. Install with: pip install 'anatomy-of-images[legacy-semantic]'") from exc
     if batch_size < 1 or max_pair_rows < 0:
         raise ValueError("batch_size must be >=1 and max_pair_rows must be >=0")
     root, out = Path(images_dir), Path(out_dir)
