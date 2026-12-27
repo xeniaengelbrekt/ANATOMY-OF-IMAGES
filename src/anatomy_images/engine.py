@@ -5,7 +5,7 @@ from io import BytesIO
 from typing import Any
 
 import numpy as np
-from PIL import Image, ImageEnhance, ImageFilter, ImageOps
+from PIL import Image, ImageCms, ImageEnhance, ImageFilter, ImageOps
 from scipy.ndimage import uniform_filter
 from scipy.stats import entropy
 from skimage.color import rgb2gray
@@ -165,11 +165,117 @@ def extract_features(rgb: np.ndarray, original_size: tuple[int, int]) -> dict[st
     return feats
 
 
-def decode_image(data: bytes, max_side: int = DEFAULT_MAX_SIDE) -> tuple[np.ndarray, tuple[int, int], Image.Image]:
+def _convert_to_srgb(image: Image.Image) -> tuple[Image.Image, dict[str, str]]:
+    """Convert embedded-profile images to sRGB; assume sRGB for untagged RGB-like files.
+
+    Untagged CMYK is rejected because there is no reliable colourimetric mapping
+    to sRGB without a source profile. Alpha is preserved for subsequent
+    linear-light compositing on white.
+    """
+    embedded_profile = image.info.get("icc_profile")
+    has_alpha = image.mode in ("RGBA", "LA") or (
+        image.mode == "P" and "transparency" in image.info
+    )
+    alpha = image.convert("RGBA").getchannel("A") if has_alpha else None
+
+    if not embedded_profile:
+        if image.mode == "CMYK":
+            raise ValueError(
+                "Изображение CMYK не содержит ICC-профиля. "
+                "Без профиля нельзя надёжно преобразовать его в sRGB; "
+                "экспортируйте файл с встроенным профилем."
+            )
+        color_image = image.convert("RGB")
+        return color_image, {
+            "status": "assumed_srgb_no_embedded_profile",
+            "source_profile_name": "",
+            "source_color_space": image.mode,
+            "profile_sha256": "",
+            "rendering_intent": "assumed_srgb",
+        }
+
+    try:
+        source_profile = ImageCms.ImageCmsProfile(BytesIO(embedded_profile))
+        source_space = source_profile.profile.xcolor_space.strip().upper()
+
+        if source_space == "RGB":
+            if image.mode == "CMYK":
+                raise ValueError("Режим CMYK несовместим с ICC-профилем RGB.")
+            color_image = image.convert("RGB")
+        elif source_space == "CMYK":
+            if image.mode != "CMYK":
+                raise ValueError(
+                    f"Режим {image.mode} несовместим с ICC-профилем CMYK."
+                )
+            color_image = image.copy()
+        elif source_space == "GRAY":
+            if image.mode not in ("1", "L", "LA"):
+                raise ValueError(
+                    f"Режим {image.mode} несовместим с ICC-профилем Gray."
+                )
+            color_image = image.convert("L")
+        else:
+            raise ValueError(
+                f"Цветовое пространство ICC-профиля {source_space!r} "
+                "не поддерживается; поддерживаются RGB, CMYK и Gray."
+            )
+
+        converted = ImageCms.profileToProfile(
+            color_image,
+            source_profile,
+            ImageCms.createProfile("sRGB"),
+            renderingIntent=ImageCms.Intent.PERCEPTUAL,
+            outputMode="RGB",
+        )
+        profile_name = ImageCms.getProfileName(source_profile).strip()
+        profile_hash = sha256(embedded_profile).hexdigest()
+    except (ImageCms.PyCMSError, OSError, TypeError, ValueError) as exc:
+        if isinstance(exc, ValueError) and str(exc).startswith(
+            ("Режим ", "Цветовое пространство ICC")
+        ):
+            raise
+        raise ValueError(
+            f"Не удалось преобразовать встроенный ICC-профиль в sRGB: {exc}"
+        ) from exc
+
+    if alpha is not None:
+        converted.putalpha(alpha)
+
+    return converted, {
+        "status": "converted_embedded_icc_to_srgb",
+        "source_profile_name": profile_name,
+        "source_color_space": source_space,
+        "profile_sha256": profile_hash,
+        "rendering_intent": "perceptual",
+    }
+
+
+def _composite_alpha_on_white_linear_srgb(image: Image.Image) -> Image.Image:
+    """Composite RGBA over white in linear-light sRGB."""
+    rgba = np.asarray(image.convert("RGBA"), dtype=np.float32) / 255.0
+    srgb = np.clip(rgba[:, :, :3], 0.0, 1.0)
+    alpha = np.clip(rgba[:, :, 3:4], 0.0, 1.0)
+
+    linear = np.where(
+        srgb <= 0.04045,
+        srgb / 12.92,
+        ((srgb + 0.055) / 1.055) ** 2.4,
+    )
+    composited_linear = linear * alpha + (1.0 - alpha)
+    composited_srgb = np.where(
+        composited_linear <= 0.0031308,
+        composited_linear * 12.92,
+        1.055 * np.power(composited_linear, 1.0 / 2.4) - 0.055,
+    )
+    pixels = np.uint8(np.rint(np.clip(composited_srgb, 0.0, 1.0) * 255.0))
+    return Image.fromarray(pixels, mode="RGB")
+
+
+def decode_image(data: bytes, max_side: int = DEFAULT_MAX_SIDE) -> tuple[np.ndarray, tuple[int, int], Image.Image, dict[str, str]]:
     """Decode an image using explicit orientation, alpha, and resize policies.
 
-    Returns float RGB in [0, 1], the original oriented (width, height), and
-    the processed RGB PIL image. Transparent pixels are composited on white.
+    Returns float sRGB in [0, 1], the original oriented (width, height), the
+    processed RGB PIL image, and colour-profile handling metadata.
     """
     if not data:
         raise ValueError("Файл пустой.")
@@ -183,10 +289,9 @@ def decode_image(data: bytes, max_side: int = DEFAULT_MAX_SIDE) -> tuple[np.ndar
                 raise ValueError("Минимальный размер изображения для этого набора показателей — 16 × 16 пикселей.")
             if image.width * image.height > MAX_DECODED_PIXELS:
                 raise ValueError("Изображение слишком большое для демо-версии (более 40 млн пикселей).")
-            if image.mode in ("RGBA", "LA") or (image.mode == "P" and "transparency" in image.info):
-                rgba = image.convert("RGBA")
-                background = Image.new("RGBA", rgba.size, (255, 255, 255, 255))
-                image = Image.alpha_composite(background, rgba).convert("RGB")
+            image, color_profile = _convert_to_srgb(image)
+            if "A" in image.getbands():
+                image = _composite_alpha_on_white_linear_srgb(image)
             else:
                 image = image.convert("RGB")
             if max(image.size) > max_side:
@@ -198,12 +303,12 @@ def decode_image(data: bytes, max_side: int = DEFAULT_MAX_SIDE) -> tuple[np.ndar
         raise ValueError(f"Не удалось безопасно прочитать изображение: {exc}") from exc
 
     rgb = np.asarray(image, dtype=np.float32) / 255.0
-    return rgb, original_size, image
+    return rgb, original_size, image, color_profile
 
 
 def analyze_image_bytes(data: bytes, max_side: int = DEFAULT_MAX_SIDE) -> dict[str, Any]:
     """Decode and describe one uploaded image with classical image features."""
-    rgb, original_size, preview = decode_image(data, max_side=max_side)
+    rgb, original_size, preview, color_profile = decode_image(data, max_side=max_side)
     features = extract_features(rgb, original_size)
     return {
         "features": features,
@@ -212,6 +317,7 @@ def analyze_image_bytes(data: bytes, max_side: int = DEFAULT_MAX_SIDE) -> dict[s
         "sha256": sha256(data).hexdigest(),
         "original_size": original_size,
         "processed_size": preview.size,
+        "color_profile": color_profile,
     }
 
 
